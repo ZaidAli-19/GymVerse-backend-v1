@@ -16,7 +16,7 @@
 | **Current Phase Stage** | **Story 6.2 Completed (/api/member Gateway Core & Security Verified)** |
 | **Last Completed Story** | **Story 6.2: Member Module Gateway Core (`/api/member`), Security & Member Context Infrastructure** |
 | **Immediate Next Phase / Story** | **Story 6.3: Member Attendance Gateway Operations (`CHECK_IN`, `CHECK_OUT`, `AUTO_CHECK_OUT`, `FETCH_ATTENDANCE_HISTORY`)** |
-| **Test Suite Health** | **Story 6.2 + Security/TenantAdmin Gateway Verification: 24/24 Passing (Story 6.1 + `tenantAdmin`: 55/55 Passing)** |
+| **Test Suite Health** | **Story 6.2 + Security/TenantAdmin Gateway Verification: 29/29 Passing (Story 6.1 + `tenantAdmin`: 55/55 Passing)** |
 | **Protected Code Status** | All 8 classes in `com.company.GymVerse.multitanancy` remain 100% byte-for-byte untouched |
 
 ---

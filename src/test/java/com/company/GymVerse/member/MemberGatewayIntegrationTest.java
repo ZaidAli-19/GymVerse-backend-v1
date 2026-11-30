@@ -82,7 +82,8 @@ class MemberGatewayIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"memberRequestType\":\"CHECK_IN\"}"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value(containsString("Tenant-scoped member token required")));
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value(containsString("Access denied")));
     }
 
     @Test
@@ -93,7 +94,8 @@ class MemberGatewayIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"memberRequestType\":\"CHECK_IN\"}"))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value(containsString("ROLE_MEMBER")));
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value(containsString("Access denied")));
     }
 
     @Test
