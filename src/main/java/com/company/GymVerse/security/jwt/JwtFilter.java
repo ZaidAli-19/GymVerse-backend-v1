@@ -42,14 +42,12 @@ public class JwtFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         try {
-            final String authHeader = request.getHeader("Authorization");
+            final String jwtToken = resolveJwtToken(request);
 
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            if (jwtToken == null) {
                 filterChain.doFilter(request, response);
                 return;
             }
-
-            final String jwtToken = authHeader.substring(7).trim();
 
             if (jwtToken.isBlank()) {
                 throw new BadCredentialsException("Bearer token is empty");
@@ -131,5 +129,22 @@ public class JwtFilter extends OncePerRequestFilter {
         } finally {
             TenantContext.clear();
         }
+    }
+
+    private String resolveJwtToken(final HttpServletRequest request) {
+        final String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7).trim();
+        }
+
+        String uri = request.getRequestURI();
+        if (uri != null && ("/ws".equals(uri) || uri.startsWith("/ws/"))) {
+            String tokenParam = request.getParameter("token");
+            if (tokenParam != null) {
+                String trimmed = tokenParam.trim();
+                return trimmed.startsWith("Bearer ") ? trimmed.substring(7).trim() : trimmed;
+            }
+        }
+        return null;
     }
 }

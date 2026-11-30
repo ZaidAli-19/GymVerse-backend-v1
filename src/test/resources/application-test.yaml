@@ -26,6 +26,10 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      properties:
+        max.block.ms: 100
+        request.timeout.ms: 100
     listener:
       auto-startup: false   # Disable Kafka consumer auto-startup during tests
 
@@ -78,6 +82,10 @@ gymverse:
   kafka:
     topics:
       otp-email: otp-email-topic
+      live-attendance: attendance-events
+  redis:
+    live-attendance:
+      prefix: "gymverse:live:attendance:"
   otp:
     length: 6
     ttl: 10m

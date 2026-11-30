@@ -38,6 +38,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/user/**").authenticated()
                         .requestMatchers("/api/tenant-admin/**").authenticated()
                         .requestMatchers("/api/member/**").hasRole("MEMBER")
+                        .requestMatchers("/ws/**").hasAnyRole("TENANT_ADMIN", "MEMBER")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptions -> exceptions

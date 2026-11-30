@@ -96,6 +96,10 @@ gymverse:
   kafka:
     topics:
       otp-email: ${OTP_EMAIL_TOPIC:otp-email-topic}
+      live-attendance: ${LIVE_ATTENDANCE_TOPIC:attendance-events}
+  redis:
+    live-attendance:
+      prefix: "gymverse:live:attendance:"
   otp:
     length: 6
     ttl: 10m
