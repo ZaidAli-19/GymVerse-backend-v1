@@ -8,6 +8,7 @@ import com.company.GymVerse.member.response.MemberResponse;
 import com.company.GymVerse.member.response.friendship.FriendDetailDto;
 import com.company.GymVerse.member.response.friendship.FriendDto;
 import com.company.GymVerse.member.response.friendship.MemberData;
+import com.company.GymVerse.member.response.membership.CurrentMembershipResponse;
 import com.company.GymVerse.models.tenant.Member;
 
 import java.time.LocalDate;
@@ -63,4 +64,6 @@ public interface MemberMapper {
             double avgPerWeek,
             LocalDate friendsSince
     );
+
+    MemberResponse toCurrentMembershipResponse(String message, CurrentMembershipResponse currentMembership);
 }

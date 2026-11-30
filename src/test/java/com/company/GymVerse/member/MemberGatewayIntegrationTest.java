@@ -110,13 +110,12 @@ class MemberGatewayIntegrationTest {
     }
 
     @Test
-    @DisplayName("ROLE_MEMBER deserializes legacy requestType + FECTH_CURRENT_MEMBERSHIP alias and reaches MemberFactory")
-    void legacyAlias_ReachesMemberFactory() throws Exception {
+    @DisplayName("ROLE_MEMBER with unknown memberRequestType returns 400 Bad Request")
+    void unknownRequestType_Returns400() throws Exception {
         mockMvc.perform(post("/api/member")
                         .header("Authorization", memberToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"requestType\":\"FECTH_CURRENT_MEMBERSHIP\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(containsString("Unsupported MemberRequestType: FETCH_CURRENT_MEMBERSHIP")));
+                        .content("{\"requestType\":\"UNKNOWN_OPERATION\"}"))
+                .andExpect(status().isBadRequest());
     }
 }

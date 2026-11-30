@@ -13,6 +13,7 @@ import com.company.GymVerse.member.response.friendship.FriendRequestsResponse;
 import com.company.GymVerse.member.response.friendship.FriendsDashboardResponse;
 import com.company.GymVerse.member.response.friendship.MemberData;
 import com.company.GymVerse.member.response.friendship.SearchMembersResponse;
+import com.company.GymVerse.member.response.membership.CurrentMembershipResponse;
 import com.company.GymVerse.models.tenant.Member;
 import com.company.GymVerse.models.tenant.TenantUser;
 import org.springframework.stereotype.Component;
@@ -225,6 +226,19 @@ public class MemberMapperImpl implements MemberMapper {
                 .status(200)
                 .timestamp(Instant.now())
                 .friendDetailResponse(detail)
+                .build();
+    }
+
+    @Override
+    public MemberResponse toCurrentMembershipResponse(
+            final String message,
+            final CurrentMembershipResponse currentMembership
+    ) {
+        return MemberResponse.builder()
+                .message(message)
+                .status(200)
+                .timestamp(Instant.now())
+                .currentMembershipResponse(currentMembership)
                 .build();
     }
 

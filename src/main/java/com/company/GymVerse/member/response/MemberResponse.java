@@ -7,6 +7,7 @@ import com.company.GymVerse.member.response.friendship.FriendDetailDto;
 import com.company.GymVerse.member.response.friendship.FriendRequestsResponse;
 import com.company.GymVerse.member.response.friendship.FriendsDashboardResponse;
 import com.company.GymVerse.member.response.friendship.SearchMembersResponse;
+import com.company.GymVerse.member.response.membership.CurrentMembershipResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -40,4 +41,5 @@ public class MemberResponse {
     private FriendRequestsResponse friendRequestsResponse;
     private FriendsDashboardResponse friendsDashboardResponse;
     private FriendDetailDto friendDetailResponse;
+    private CurrentMembershipResponse currentMembershipResponse;
 }

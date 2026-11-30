@@ -14,6 +14,7 @@ Click on any module or operation to jump directly to its API specification and c
 | **2** | [**Authentication & Security**](#section-2) | `POST /api/auth` | Public & Master Account | • [2.1 Signup Initiate](#op-2-1)<br>• [2.2 Signup Verify OTP](#op-2-2)<br>• [2.3 Signup Complete](#op-2-3)<br>• [2.4 Password Login](#op-2-4)<br>• [2.5 Login OTP Initiate](#op-2-5)<br>• [2.6 Login OTP Verify](#op-2-6)<br>• [2.7 Token Refresh](#op-2-7)<br>• [2.8 Forgot Password Initiate](#op-2-8)<br>• [2.9 Forgot Password Verify OTP](#op-2-9)<br>• [2.10 Forgot Password Reset](#op-2-10)<br>• [2.11 Switch Tenant & Token Exchange](#op-2-11) |
 | **3** | [**Central User Gateway**](#section-3) | `POST /api/user` | Master User (`MASTER_ACCOUNT`) | • [3.1 Register Gym & Dynamic Provisioning](#op-3-1)<br>• [3.2 Fetch My Tenants Directory](#op-3-2)<br>• [3.3 Fetch Gym by Code (Discovery)](#op-3-3)<br>• [3.4 Submit Join Request](#op-3-4) |
 | **4** | [**Tenant Administration**](#section-4) | `POST /api/tenant-admin` | Tenant Admin (`TENANT_ACCOUNT` + `ROLE_TENANT_ADMIN`) | • [4.1 Fetch SaaS Subscription & Entitlements](#op-4-1)<br>• [4.2 Fetch Members Summary](#op-4-2)<br>• [4.3 Fetch Members Directory](#op-4-3)<br>• [4.4 Fetch Member Details](#op-4-4)<br>• [4.5 Fetch Trainers Summary](#op-4-5)<br>• [4.6 Fetch Trainers Address Book](#op-4-6)<br>• [4.7 Fetch Finance Overview](#op-4-7)<br>• [4.8 Fetch Expense Transactions](#op-4-8)<br>• [4.9 Create Expense](#op-4-9)<br>• [4.10 Fetch Plans Summary](#op-4-10)<br>• [4.11 Fetch Plan Filter Options](#op-4-11)<br>• [4.12 Fetch Plans Catalog](#op-4-12)<br>• [4.13 Create Membership Plan](#op-4-13)<br>• [4.14 Update Plan Availability](#op-4-14)<br>• [4.15 Fetch Join Requests](#op-4-15)<br>• [4.16 Approve Join Request](#op-4-16)<br>• [4.17 Reject Join Request](#op-4-17)<br>• [4.18 Fetch Admin Dashboard](#op-4-18)<br>• [4.19 Fetch Live Roster](#op-4-19) |
+| **5** | [**Tenant Member Gateway**](#section-5) | `POST /api/member` | Tenant Member (`TENANT_ACCOUNT` + `ROLE_MEMBER`) | • [5.1 Check In (`CHECK_IN`)](#op-5-1)<br>• [5.2 Check Out (`CHECK_OUT`)](#op-5-2)<br>• [5.3 Auto Check Out (`AUTO_CHECK_OUT`)](#op-5-3)<br>• [5.4 Fetch Attendance History (`FETCH_ATTENDANCE_HISTORY`)](#op-5-4)<br>• [5.5 Search Member (`SEARCH_MEMBER`)](#op-5-5)<br>• [5.6 Send Friend Request (`SEND_FRIEND_REQUEST`)](#op-5-6)<br>• [5.7 Accept Friend Request (`ACCEPT_FRIEND_REQUEST`)](#op-5-7)<br>• [5.8 Reject Friend Request (`REJECT_FRIEND_REQUEST`)](#op-5-8)<br>• [5.9 Remove Friend (`REMOVED_FRIEND`)](#op-5-9)<br>• [5.10 Add Custom Friend Name (`ADD_CUSTOM_NAME`)](#op-5-10)<br>• [5.11 Fetch Friend Requests (`GET_FRIEND_REQUESTS`)](#op-5-11)<br>• [5.12 Friends Dashboard (`GET_MY_FRIENDS`)](#op-5-12)<br>• [5.13 Friend Gym-Together Detail (`GET_FRIEND_DETAIL`)](#op-5-13)<br>• [5.14 Fetch Current Membership (`FETCH_CURRENT_MEMBERSHIP`)](#op-5-14)<br>• [5.15 Request Membership (`REQUEST_MEMBERSHIP`)](#op-5-15) |
 
 ---
 
@@ -3292,4 +3293,766 @@ curl -X POST "http://localhost:8080/api/tenant-admin" \
 
 
 > **Note:** The Tenant Administration module handles In-Gym Operational management (Tier 2 Tenant-Scoped) requiring an authenticated caller with a `TENANT_ACCOUNT` token and `ROLE_TENANT_ADMIN`. Operational endpoints (e.g. Story 4.6 subscription insights and plan upgrades) are documented here.
+
+---
+
+<a id="section-5"></a>
+<a id="member-module"></a>
+## 5. Tenant Member Gateway (`POST /api/member`)
+
+All Tenant Member endpoints share the single unified endpoint `POST http://localhost:8080/api/member`, guarded at the Spring Security filter layer for `TENANT_ACCOUNT` tokens with `ROLE_MEMBER`. Both `memberRequestType` and legacy `requestType` discriminator keys are accepted.
+
+<a id="op-5-1"></a>
+### 5.1 Check In (`CHECK_IN`)
+
+1. **Feature / Module:** Tenant Member (`member/service/attendance` -> `attendance`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Checks a member into the gym after verifying Haversine coordinates fall inside `gym_config` radius and no active `PRESENT` session exists, and updates same-day friend streaks.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "CHECK_IN",
+     "checkInRequest": {
+       "latitude": 19.0760,
+       "longitude": 72.8777
+     }
+   }
+   ```
+   **Validation Rules:** `latitude` and `longitude` required (`Double`, finite); caller must be inside gym geofence radius; no open `PRESENT` session allowed.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Checked in successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T05:30:00Z",
+      "checkInResponse": {
+        "checkInTime": "2026-11-30T05:30:00Z"
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (null coordinates / outside gym radius), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (missing `GymConfig` or member profile), `409 Conflict` (already checked in).
+12. **Implementation References:** `MemberController`, `MemberCheckInService`, `AttendanceTrackingServiceImpl`, `FriendStreakService`.
+13. **Business Rules:** Delegates geofencing and session creation to reusable `/attendance`; updates `FriendStreak` if any friend also attended today.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"CHECK_IN","checkInRequest":{"latitude":19.0760,"longitude":72.8777}}'
 ```
+
+---
+
+<a id="op-5-2"></a>
+### 5.2 Check Out (`CHECK_OUT`)
+
+1. **Feature / Module:** Tenant Member (`member/service/attendance` -> `attendance`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Manually checks the member out while inside the gym geofence radius (`AttendanceStatus.CHECKED_OUT`) and updates joint friend check-out counters.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "CHECK_OUT",
+     "checkOutRequest": {
+       "latitude": 19.0760,
+       "longitude": 72.8777
+     }
+   }
+   ```
+   **Validation Rules:** `latitude` and `longitude` required inside gym radius; active `PRESENT` session required.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Checked out successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T06:45:00Z",
+      "checkOutResponse": {
+        "checkOutTime": "2026-11-30T06:45:00Z",
+        "autoCheckedOut": false
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (outside radius / no active session), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `MemberCheckOutService`, `AttendanceTrackingServiceImpl`, `FriendStreakService`.
+13. **Business Rules:** Manual check-out sets `autoCheckedOut = false` and `status = CHECKED_OUT`.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"CHECK_OUT","checkOutRequest":{"latitude":19.0760,"longitude":72.8777}}'
+```
+
+---
+
+<a id="op-5-3"></a>
+### 5.3 Auto Check Out (`AUTO_CHECK_OUT`)
+
+1. **Feature / Module:** Tenant Member (`member/service/attendance` -> `attendance`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Automatically closes an open `PRESENT` session when the member's device exits the gym geofence radius (`AttendanceStatus.AUTO_CHECKED_OUT`).
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "AUTO_CHECK_OUT",
+     "autoCheckOutRequest": {
+       "latitude": 19.2000,
+       "longitude": 72.8777
+     }
+   }
+   ```
+   **Validation Rules:** `latitude` and `longitude` required and must be **outside** gym radius; active `PRESENT` session required.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Auto checked out successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:05:00Z",
+      "checkOutResponse": {
+        "checkOutTime": "2026-11-30T07:05:00Z",
+        "autoCheckedOut": true
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (still inside radius / no active session), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `MemberAutoCheckOutService`, `AttendanceTrackingServiceImpl`, `FriendStreakService`.
+13. **Business Rules:** Sets `autoCheckedOut = true`, `status = AUTO_CHECKED_OUT`, and triggers `FriendStreakHook.onMemberCheckOut`.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"AUTO_CHECK_OUT","autoCheckOutRequest":{"latitude":19.2000,"longitude":72.8777}}'
+```
+
+---
+
+<a id="op-5-4"></a>
+### 5.4 Fetch Attendance History (`FETCH_ATTENDANCE_HISTORY`)
+
+1. **Feature / Module:** Tenant Member (`member/service/attendance` -> `attendance`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Returns `WEEK` (daily), `MONTH` (weekly), or `YEAR` (monthly) attendance summary metrics, session durations, and streaks.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "FETCH_ATTENDANCE_HISTORY",
+     "fetchAttendanceHistoryRequest": {
+       "attendanceRange": "WEEK"
+     }
+   }
+   ```
+   **Validation Rules:** `attendanceRange` required (`WEEK`, `MONTH`, `YEAR`).
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Attendance history fetched successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:10:00Z",
+      "attendanceHistoryResponse": {
+        "range": "WEEK",
+        "percentage": 100,
+        "present": 1,
+        "absent": 0,
+        "restDays": 6,
+        "averageSession": "1h 15m",
+        "totalHours": "1h 15m",
+        "currentStreak": 1,
+        "bestStreak": 1,
+        "dailyBreakdown": [
+          {
+            "day": "Mon",
+            "date": "2026-11-30",
+            "status": "PRESENT",
+            "checkInTime": "05:30",
+            "checkOutTime": "06:45",
+            "duration": "1h 15m"
+          }
+        ]
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `MemberFetchAttendanceHistoryService`, `AttendanceTrackingServiceImpl`, `AttendanceHistoryCalculator`.
+13. **Business Rules:** `WEEK` populates `dailyBreakdown`, `MONTH` populates `weeklyBreakdown`, `YEAR` populates `monthlyBreakdown`.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"FETCH_ATTENDANCE_HISTORY","fetchAttendanceHistoryRequest":{"attendanceRange":"WEEK"}}'
+```
+
+---
+
+<a id="op-5-5"></a>
+### 5.5 Search Member (`SEARCH_MEMBER`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Searches members within the current gym by exact `gymId` first, falling back to top-10 case-insensitive `firstName` / `lastName` matches.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "SEARCH_MEMBER",
+     "searchMemberRequest": {
+       "query": "MEM-9502"
+     }
+   }
+   ```
+   **Validation Rules:** `query` required, non-blank.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Members fetched successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:12:00Z",
+      "searchMembersResponse": {
+        "members": [
+          {
+            "name": "Bob Stone",
+            "memberId": "2",
+            "gymId": "MEM-9502",
+            "userId": "2",
+            "email": "bob@gym.com"
+          }
+        ]
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`.
+12. **Implementation References:** `MemberController`, `SearchMemberService`, `MemberRepository`.
+13. **Business Rules:** Exact `gymId` takes precedence over partial name search.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"SEARCH_MEMBER","searchMemberRequest":{"query":"MEM-9502"}}'
+```
+
+---
+
+<a id="op-5-6"></a>
+### 5.6 Send Friend Request (`SEND_FRIEND_REQUEST`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Sends a `PENDING` friend request to another member in the same gym tenant.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "SEND_FRIEND_REQUEST",
+     "sendFriendRequest": {
+       "receiverMemberId": 2
+     }
+   }
+   ```
+   **Validation Rules:** `receiverMemberId` required; cannot target self, existing friend, or existing active/pending request.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Friend request sent",
+      "status": 200,
+      "timestamp": "2026-11-30T07:13:00Z"
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (self-request), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (receiver not found), `409 Conflict` (already friends / duplicate request).
+12. **Implementation References:** `MemberController`, `SendFriendRequestService`, `FriendRequestRepository`.
+13. **Business Rules:** Re-opens previously `REJECTED`/`REMOVED` forward rows cleanly to satisfy `uq_fr_sender_receiver`.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"SEND_FRIEND_REQUEST","sendFriendRequest":{"receiverMemberId":2}}'
+```
+
+---
+
+<a id="op-5-7"></a>
+### 5.7 Accept Friend Request (`ACCEPT_FRIEND_REQUEST`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Accepts a `PENDING` incoming friend request and creates bidirectional `custom_friends` records.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "ACCEPT_FRIEND_REQUEST",
+     "acceptFriendRequest": {
+       "senderMemberId": 1
+     }
+   }
+   ```
+   **Validation Rules:** `senderMemberId` required; request must exist in `PENDING` status.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Friend request accepted",
+      "status": 200,
+      "timestamp": "2026-11-30T07:14:00Z"
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (not pending), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `AcceptFriendRequestService`, `CustomFriendRepository`.
+13. **Business Rules:** Transactional update of `friend_requests.status` + bidirectional `custom_friends` inserts.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"ACCEPT_FRIEND_REQUEST","acceptFriendRequest":{"senderMemberId":1}}'
+```
+
+---
+
+<a id="op-5-8"></a>
+### 5.8 Reject Friend Request (`REJECT_FRIEND_REQUEST`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Marks an incoming `PENDING` friend request as `REJECTED`.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "REJECT_FRIEND_REQUEST",
+     "rejectFriendRequest": {
+       "senderMemberId": 3
+     }
+   }
+   ```
+   **Validation Rules:** `senderMemberId` required; request must exist in `PENDING` status.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Friend request rejected",
+      "status": 200,
+      "timestamp": "2026-11-30T07:15:00Z"
+    }
+    ```
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `RejectFriendRequestService`, `FriendRequestRepository`.
+13. **Business Rules:** Only the recipient can reject a pending request.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"REJECT_FRIEND_REQUEST","rejectFriendRequest":{"senderMemberId":3}}'
+```
+
+---
+
+<a id="op-5-9"></a>
+### 5.9 Remove Friend (`REMOVED_FRIEND`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Ends an active friendship (`FriendRequestStatus.REMOVED`) and removes both bidirectional `custom_friends` records.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "REMOVED_FRIEND",
+     "removeFriendRequest": {
+       "friendMemberId": 2
+     }
+   }
+   ```
+   **Validation Rules:** `friendMemberId` required; accepts `REMOVE_FRIEND` alias as well as `REMOVED_FRIEND`.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Friend removed successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:16:00Z"
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (not an active friend), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `RemovedFriendService`, `CustomFriendRepository`.
+13. **Business Rules:** Deletes both `(me, friend)` and `(friend, me)` `custom_friends` rows transactionally.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"REMOVED_FRIEND","removeFriendRequest":{"friendMemberId":2}}'
+```
+
+---
+
+<a id="op-5-10"></a>
+### 5.10 Add Custom Friend Name (`ADD_CUSTOM_NAME`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Saves a personal display nickname (`customName`) for a friend on the caller's `custom_friends` row.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "ADD_CUSTOM_NAME",
+     "addCustomNameRequest": {
+       "friendMemberId": 2,
+       "customName": "Iron Partner"
+     }
+   }
+   ```
+   **Validation Rules:** `friendMemberId` required; `customName` required, non-blank, max 100 chars.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Custom name updated successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:17:00Z"
+    }
+    ```
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `UpdateCustomFriendNameService`, `CustomFriendRepository`.
+13. **Business Rules:** Only updates the caller's view of the friend (`user_member_id = currentMember`).
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"ADD_CUSTOM_NAME","addCustomNameRequest":{"friendMemberId":2,"customName":"Iron Partner"}}'
+```
+
+---
+
+<a id="op-5-11"></a>
+### 5.11 Fetch Friend Requests (`GET_FRIEND_REQUESTS`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Lists all `PENDING` received and sent friend requests for the authenticated member.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "GET_FRIEND_REQUESTS"
+   }
+   ```
+   **Validation Rules:** `memberRequestType` required (`GET_FRIEND_REQUESTS`).
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Friend requests fetched successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:18:00Z",
+      "friendRequestsResponse": {
+        "receivedRequestsList": [
+          {
+            "name": "Carol Vance",
+            "memberId": 3,
+            "userId": 3,
+            "gymId": "MEM-9503",
+            "inGymNow": false,
+            "togetherCheckIns": 0,
+            "togetherCheckOuts": 0,
+            "currentStreak": 0,
+            "bestStreak": 0
+          }
+        ],
+        "sentRequestsList": []
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `FetchFriendRequestsService`, `FriendRequestRepository`.
+13. **Business Rules:** Queries `FriendRequestStatus.PENDING` in both directions.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"GET_FRIEND_REQUESTS"}'
+```
+
+---
+
+<a id="op-5-12"></a>
+### 5.12 Friends Dashboard (`GET_MY_FRIENDS`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Returns total friends, pending request counts, live `inGymNow` status (via `AttendanceQueryPort`), custom display names, and shared workout streaks.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "GET_MY_FRIENDS"
+   }
+   ```
+   **Validation Rules:** `memberRequestType` required (`GET_MY_FRIENDS`).
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Friends fetched successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:19:00Z",
+      "friendsDashboardResponse": {
+        "totalFriends": 1,
+        "receivedRequests": 0,
+        "sentRequests": 0,
+        "friends": [
+          {
+            "name": "Iron Partner",
+            "memberId": 2,
+            "userId": 2,
+            "gymId": "MEM-9502",
+            "inGymNow": true,
+            "togetherCheckIns": 1,
+            "togetherCheckOuts": 0,
+            "currentStreak": 1,
+            "bestStreak": 1,
+            "lastTogether": "2026-11-30"
+          }
+        ]
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `FriendsDashboardService`, `AttendanceQueryPort`, `FriendStreakService`.
+13. **Business Rules:** Uses `customName` when set; falls back to full name. Uses batched `AttendanceQueryPort.getLiveMemberIds()`.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"GET_MY_FRIENDS"}'
+```
+
+---
+
+<a id="op-5-13"></a>
+### 5.13 Friend Gym-Together Detail (`GET_FRIEND_DETAIL`)
+
+1. **Feature / Module:** Tenant Member (`member/service/friendship`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Returns detailed gym-together statistics (`togetherCheckIns`, `togetherCheckOuts`, `currentStreak`, `bestStreak`, `avgPerWeek`, `friendsSince`, `lastTogether`, `inGymNow`) for one active friend.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "GET_FRIEND_DETAIL",
+     "friendDetailRequest": {
+       "friendMemberId": 2
+     }
+   }
+   ```
+   **Validation Rules:** `friendMemberId` required; target must be in caller's `custom_friends`.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Friend detail fetched successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:20:00Z",
+      "friendDetailResponse": {
+        "name": "Bob Stone",
+        "customName": "Iron Partner",
+        "memberId": 2,
+        "userId": 2,
+        "gymId": "MEM-9502",
+        "inGymNow": false,
+        "togetherCheckIns": 1,
+        "togetherCheckOuts": 1,
+        "currentStreak": 1,
+        "bestStreak": 1,
+        "avgPerWeek": 1.0,
+        "friendsSince": "2026-11-30",
+        "lastTogether": "2026-11-30"
+      }
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (not in friends list / missing ID), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+12. **Implementation References:** `MemberController`, `FriendGymTogetherDetailService`, `AttendanceQueryPort`, `FriendStreakService`.
+13. **Business Rules:** `avgPerWeek` divides `togetherCheckIns` by `Math.max(weeksSinceFriends, 1)` rounded to 1 decimal place.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"GET_FRIEND_DETAIL","friendDetailRequest":{"friendMemberId":2}}'
+```
+
+---
+
+<a id="op-5-14"></a>
+### 5.14 Fetch Current Membership (`FETCH_CURRENT_MEMBERSHIP`)
+
+1. **Feature / Module:** Tenant Member (`member/service/membership`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Returns the member's current `TRIAL` or `PAID` membership title, remaining days, total days, and expiry flag.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "FETCH_CURRENT_MEMBERSHIP"
+   }
+   ```
+   **Validation Rules:** Accepts `FETCH_CURRENT_MEMBERSHIP` and legacy `FECTH_CURRENT_MEMBERSHIP` alias.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Current membership fetched successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:21:00Z",
+      "currentMembershipResponse": {
+        "type": "PAID",
+        "title": "Elite Base",
+        "daysLeft": 25,
+        "totalDays": 30,
+        "expired": false
+      }
+    }
+    ```
+11. **Error Responses:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (no membership).
+12. **Implementation References:** `MemberController`, `FetchCurrentMembershipService`, `MemberMembershipRepository`.
+13. **Business Rules:** Supports both `MemberType.TRIAL` (`trialEndDate`) and `MemberMembership.isTrial()` / `MembershipPlan.isTrial()` trial semantics.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"FETCH_CURRENT_MEMBERSHIP"}'
+```
+
+---
+
+<a id="op-5-15"></a>
+### 5.15 Request Membership (`REQUEST_MEMBERSHIP`)
+
+1. **Feature / Module:** Tenant Member (`member/service/membership`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Submits a `PENDING` membership plan / renewal request for admin review.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "REQUEST_MEMBERSHIP",
+     "requestMembershipRequest": {
+       "planId": 2,
+       "note": "Upgrade next month"
+     }
+   }
+   ```
+   **Validation Rules:** `planId` required; plan must exist and be `active = true`; duplicate `PENDING` request for same `(userId, planId)` is rejected with `409 Conflict`.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Membership request submitted successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T07:22:00Z"
+    }
+    ```
+11. **Error Responses:** `400 Bad Request` (null `planId` / inactive plan), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (plan not found), `409 Conflict` (duplicate `PENDING` request).
+12. **Implementation References:** `MemberController`, `RequestMembershipService`, `MembershipRequestRepository`.
+13. **Business Rules:** Persists `MembershipRequest(status = PENDING, requestDate = Instant.now())`.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"REQUEST_MEMBERSHIP","requestMembershipRequest":{"planId":2,"note":"Upgrade next month"}}'
+```
+

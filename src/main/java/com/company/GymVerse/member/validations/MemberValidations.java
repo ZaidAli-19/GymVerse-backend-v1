@@ -6,6 +6,7 @@ import com.company.GymVerse.member.request.attendance.FetchAttendanceHistoryRequ
 import com.company.GymVerse.member.request.attendance.GeoCoordinatesRequest;
 import com.company.GymVerse.member.request.friendship.CustomFriendNameRequest;
 import com.company.GymVerse.member.request.friendship.SearchMemberRequest;
+import com.company.GymVerse.member.request.membership.RequestMembershipRequest;
 
 /**
  * Validation and RBAC boundary for tenant-scoped member gateway operations.
@@ -25,4 +26,6 @@ public interface MemberValidations {
     Long validateTargetMemberId(Long memberId, String errorMessage);
 
     CustomFriendNameRequest validateCustomFriendName(CustomFriendNameRequest payload);
+
+    RequestMembershipRequest validateRequestMembership(RequestMembershipRequest payload);
 }

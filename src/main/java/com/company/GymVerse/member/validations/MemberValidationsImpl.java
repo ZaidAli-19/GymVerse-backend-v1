@@ -8,6 +8,7 @@ import com.company.GymVerse.member.request.attendance.FetchAttendanceHistoryRequ
 import com.company.GymVerse.member.request.attendance.GeoCoordinatesRequest;
 import com.company.GymVerse.member.request.friendship.CustomFriendNameRequest;
 import com.company.GymVerse.member.request.friendship.SearchMemberRequest;
+import com.company.GymVerse.member.request.membership.RequestMembershipRequest;
 import com.company.GymVerse.multitanancy.TenantContext;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
@@ -93,6 +94,14 @@ public class MemberValidationsImpl implements MemberValidations {
         }
         if (payload.getCustomName().trim().length() > 100) {
             throw new BadRequestException("Custom name must not exceed 100 characters");
+        }
+        return payload;
+    }
+
+    @Override
+    public RequestMembershipRequest validateRequestMembership(final RequestMembershipRequest payload) {
+        if (payload == null || payload.getPlanId() == null) {
+            throw new BadRequestException("Membership plan id is required");
         }
         return payload;
     }

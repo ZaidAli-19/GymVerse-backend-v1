@@ -12,11 +12,11 @@
 | **Repository Root** | `D:\projects\GymVerse-Backend-v2` |
 | **Current Git Branch** | `GymVerse/dev` |
 | **Latest Git Commit** | `dc71223` (`story 5.7 completed`, local uncommitted refactor + Story 6.1) |
-| **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [🔄 IN PROGRESS]** |
-| **Current Phase Stage** | **Story 6.5 Completed (Friends Dashboard, Detail & Streak Engine Verified)** |
-| **Last Completed Story** | **Story 6.5: Friends Dashboard, Friend Gym-Together Detail & Friend Streak Engine** |
-| **Immediate Next Phase / Story** | **Story 6.6: Member Membership Operations (`FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`), E2E `/api/member` Suite & `docs/payloads.md`** |
-| **Test Suite Health** | **Story 6.5 (`member` + `attendance`) Verification: 23/23 Passing (Story 6.1 + `tenantAdmin`: 55/55 Passing)** |
+| **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [✅ 100% COMPLETED]** |
+| **Current Phase Stage** | **Phase 6 Completed (Stories 6.1 – 6.6 Verified; Ready for Review & Commit)** |
+| **Last Completed Story** | **Story 6.6: Member Membership Operations, Full 15-Op `/api/member` E2E Suite & `docs/payloads.md`** |
+| **Immediate Next Phase / Story** | **Phase 7: Trainer / Staff Module & Remaining Admin Operations** *(awaiting planning/kickoff)* |
+| **Test Suite Health** | **Full Repository Suite (Phases 1–6): 317/317 Passing (0 Failures, 0 Errors, 0 Skipped)** |
 | **Protected Code Status** | All 8 classes in `com.company.GymVerse.multitanancy` remain 100% byte-for-byte untouched |
 
 ---
@@ -123,6 +123,17 @@
 │ - Story 5.5: Trainers & Staff Summary & Address Book                   │ [✅ DONE]
 │ - Story 5.6: Finance Analytics Suite & Expense Ledger                  │ [✅ DONE]
 │ - Story 5.7: Admin Dashboard, Live Roster Gateway & API Docs (4.1-4.19)│ [✅ DONE]
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ PHASE 6: MEMBER MODULE & REUSABLE ATTENDANCE ENGINE [✅ 100% COMPLETED]│
+│ - Story 6.1: Reusable /attendance Engine & Live AttendanceQueryPort    │ [✅ DONE]
+│ - Story 6.2: /api/member Gateway Core, Security & MemberContextHelper  │ [✅ DONE]
+│ - Story 6.3: Member Attendance Ops (Check-In/Out/Auto/History)         │ [✅ DONE]
+│ - Story 6.4: Friendship Lifecycle (Search/Requests/Remove/Nickname)    │ [✅ DONE]
+│ - Story 6.5: Friends Dashboard, Gym-Together Detail & Streak Engine    │ [✅ DONE]
+│ - Story 6.6: Membership Ops, 15-Op E2E Suite & docs/payloads.md (5.15) │ [✅ DONE]
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -175,16 +186,17 @@
 | **Story 6.3** | Member Attendance Gateway Operations | `member/service/attendance/*`, `FriendStreakHook` | ✅ Completed |
 | **Story 6.4** | Friendship Lifecycle: Search, Requests & Nicknames | `member/service/friendship/*`, `MemberRepository`, `FriendRequestRepository`, `CustomFriendRepository` | ✅ Completed |
 | **Story 6.5** | Friends Dashboard, Detail & Friend Streak Engine | `FriendStreakService`, `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, `GET_FRIEND_DETAIL` | ✅ Completed |
-| **Story 6.6** | Member Membership Ops, E2E Suite & `docs/payloads.md` | `FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`, `docs/payloads.md` Section 5 | ⏳ Pending |
+| **Story 6.6** | Member Membership Ops, E2E Suite & `docs/payloads.md` | `FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`, `MemberUnifiedGatewayIntegrationTest`, `docs/payloads.md` (`5.1`–`5.15`) | ✅ Completed |
 
 ---
 
-## 5. Scope & Target Artifacts for Immediate Next Work: Story 6.6 (Membership Ops, E2E Suite & Payloads Docs)
+## 5. Scope & Target Artifacts for Immediate Next Work: Phase 7 Kickoff (Trainer / Staff & Deferred Admin Flows)
 
-- **Active Stage:** `Phase 6 In Progress on GymVerse/dev — Stories 6.1–6.5 Completed & Verified`
-- **Working Tree Status:** Local uncommitted changes include the tenant projection refactor, Phase 6 planning artifacts, and Stories 6.1–6.5 (`attendance`, `member` gateway, attendance ops, friendship lifecycle, and friends dashboard/streaks).
-- **Next Target (`story-6.6-member-membership-e2e-and-payload-docs.md`):**
-  - Implement `FETCH_CURRENT_MEMBERSHIP` and `REQUEST_MEMBERSHIP` (`MembershipRequestRepository` enum alignment), full `/api/member` E2E test across all 15 operations, `docs/payloads.md` Section 5 (`5.1`–`5.15`), and final full-suite verification.
+- **Active Stage:** `Phase 6 Completed & Verified on GymVerse/dev (Stories 6.1–6.6 Done, 317/317 Full Suite Passing)`
+- **Working Tree Status:** Local uncommitted changes include the tenant repository projection refactor, Phase 6 planning artifacts (`_bmad-output/planning-artifacts/phase-6-member/`), Stories 6.1–6.6 (`attendance/`, `member/`, `SecurityConfig`, repositories, tests), `docs/payloads.md` (`5.1`–`5.15`), and task logs in `antigravity/`.
+- **Next Integration Hooks:**
+  - `AttendanceQueryServiceImpl.getTrainerAttendanceSummary()` has `// TODO [TRAINER-MODULE]` ready for Trainer attendance tracking once the Trainer module arrives.
+  - Reusable `AttendanceTrackingService` & `AttendanceGeofenceValidations` in `com.company.GymVerse.attendance` are ready for Trainer/Staff check-in reuse without touching `member/` or `friendship`.
 - **Verification Environment Tip:** Running `SpringBootTest` suites on Java 23 inside the sandbox uses `-DargLine="-javaagent:C:\Users\ASUS\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.19\byte-buddy-agent-1.14.19.jar"` to avoid dynamic agent self-attach hangs.
 - **Invariants:**
   - Multi-tenancy core untouched (8 protected classes); no autonomous git commit/push (`RULES.md` Rule 1).
