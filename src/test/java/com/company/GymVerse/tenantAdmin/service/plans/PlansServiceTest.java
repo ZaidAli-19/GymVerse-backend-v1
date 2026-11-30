@@ -1,5 +1,7 @@
 package com.company.GymVerse.tenantAdmin.service.plans;
 
+import com.company.GymVerse.exceptions.common.BadRequestException;
+import com.company.GymVerse.exceptions.common.ConflictException;
 import com.company.GymVerse.exceptions.common.ResourceNotFoundException;
 import com.company.GymVerse.models.tenant.GymFacility;
 import com.company.GymVerse.models.tenant.MembershipPlan;
@@ -127,6 +129,10 @@ class PlansServiceTest {
                 (proxy, method, args) -> switch (method.getName()) {
                     case "existsByNameIgnoreCase" -> plansById.values().stream()
                             .anyMatch(p -> p.getName().equalsIgnoreCase((String) args[0]));
+                    case "existsByTrialTrueAndActiveTrue" -> plansById.values().stream()
+                            .anyMatch(p -> p.isTrial() && p.isActive());
+                    case "existsByTrialTrueAndActiveTrueAndIdNot" -> plansById.values().stream()
+                            .anyMatch(p -> p.isTrial() && p.isActive() && !p.getId().equals(args[0]));
                     case "findAll" -> {
                         if (args != null && args.length == 2 && args[0] instanceof Specification<?> && args[1] instanceof Pageable pageable) {
                             List<MembershipPlan> all = new ArrayList<>(plansById.values());
@@ -202,7 +208,7 @@ class PlansServiceTest {
                         .tier("SPARTAN")
                         .customTheme(PlanTheme.EMERALD_GREEN)
                         .facilities(List.of("Cardio", "CrossFit"))
-                        .basePrice(new BigDecimal("25.00"))
+                        .basePrice(BigDecimal.ZERO)
                         .durationDays(7)
                         .isTrial(true)
                         .build())
@@ -284,5 +290,83 @@ class PlansServiceTest {
                 .updatePlanAvailabilityRequest(UpdatePlanAvailabilityRequest.builder().planId(999L).active(true).build())
                 .build()))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("Enforces single active trial plan across CREATE_PLAN and UPDATE_PLAN_AVAILABILITY")
+    void trialPlanLifecycle_SingleActivePerGym() {
+        TenantAdminResponse firstTrial = createPlanService.execute(TenantAdminRequest.builder()
+                .tenantAdminRequestType(TenantAdminRequestType.CREATE_PLAN)
+                .createPlanRequest(CreatePlanRequest.builder()
+                        .name("3-Day Free Trial")
+                        .tier("ELITE")
+                        .facilities(List.of("Gym Floor"))
+                        .basePrice(BigDecimal.ZERO)
+                        .durationDays(3)
+                        .isTrial(true)
+                        .build())
+                .build());
+        Long firstTrialId = firstTrial.getPlanItemResponse().getId();
+
+        // Rejects non-zero trial price -> 400
+        assertThatThrownBy(() -> createPlanService.execute(TenantAdminRequest.builder()
+                .tenantAdminRequestType(TenantAdminRequestType.CREATE_PLAN)
+                .createPlanRequest(CreatePlanRequest.builder()
+                        .name("Paid Trial")
+                        .tier("ELITE")
+                        .facilities(List.of("Gym Floor"))
+                        .basePrice(new BigDecimal("10.00"))
+                        .durationDays(3)
+                        .isTrial(true)
+                        .build())
+                .build()))
+                .isInstanceOf(BadRequestException.class);
+
+        // Rejects second active trial -> 409
+        assertThatThrownBy(() -> createPlanService.execute(TenantAdminRequest.builder()
+                .tenantAdminRequestType(TenantAdminRequestType.CREATE_PLAN)
+                .createPlanRequest(CreatePlanRequest.builder()
+                        .name("7-Day Free Trial")
+                        .tier("ELITE")
+                        .facilities(List.of("Gym Floor"))
+                        .basePrice(BigDecimal.ZERO)
+                        .durationDays(7)
+                        .isTrial(true)
+                        .build())
+                .build()))
+                .isInstanceOf(ConflictException.class);
+
+        // Deactivate first trial -> allowed to create replacement trial
+        updatePlanAvailabilityService.execute(TenantAdminRequest.builder()
+                .tenantAdminRequestType(TenantAdminRequestType.UPDATE_PLAN_AVAILABILITY)
+                .updatePlanAvailabilityRequest(UpdatePlanAvailabilityRequest.builder()
+                        .planId(firstTrialId)
+                        .active(false)
+                        .build())
+                .build());
+
+        TenantAdminResponse replacementTrial = createPlanService.execute(TenantAdminRequest.builder()
+                .tenantAdminRequestType(TenantAdminRequestType.CREATE_PLAN)
+                .createPlanRequest(CreatePlanRequest.builder()
+                        .name("7-Day Free Trial")
+                        .tier("ELITE")
+                        .facilities(List.of("Gym Floor"))
+                        .basePrice(BigDecimal.ZERO)
+                        .durationDays(7)
+                        .isTrial(true)
+                        .build())
+                .build());
+        assertThat(replacementTrial.getPlanItemResponse().isActive()).isTrue();
+        assertThat(replacementTrial.getPlanItemResponse().isTrial()).isTrue();
+
+        // Cannot re-activate first trial while replacement trial is active -> 409
+        assertThatThrownBy(() -> updatePlanAvailabilityService.execute(TenantAdminRequest.builder()
+                .tenantAdminRequestType(TenantAdminRequestType.UPDATE_PLAN_AVAILABILITY)
+                .updatePlanAvailabilityRequest(UpdatePlanAvailabilityRequest.builder()
+                        .planId(firstTrialId)
+                        .active(true)
+                        .build())
+                .build()))
+                .isInstanceOf(ConflictException.class);
     }
 }

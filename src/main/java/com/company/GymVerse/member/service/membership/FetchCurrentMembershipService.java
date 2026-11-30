@@ -1,7 +1,6 @@
 package com.company.GymVerse.member.service.membership;
 
 import com.company.GymVerse.attendance.validations.AttendanceGeofenceValidations;
-import com.company.GymVerse.exceptions.common.ResourceNotFoundException;
 import com.company.GymVerse.member.factory.MemberOperation;
 import com.company.GymVerse.member.helper.MemberContextHelper;
 import com.company.GymVerse.member.mapper.MemberMapper;
@@ -12,7 +11,6 @@ import com.company.GymVerse.member.response.membership.CurrentMembershipResponse
 import com.company.GymVerse.member.validations.MemberValidations;
 import com.company.GymVerse.models.tenant.Member;
 import com.company.GymVerse.models.tenant.MemberMembership;
-import com.company.GymVerse.models.tenant.enums.MemberType;
 import com.company.GymVerse.repositories.tenant.MemberMembershipRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +22,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
- * Orchestrates {@code FETCH_CURRENT_MEMBERSHIP}, resolving active or expired trial/paid membership status.
+ * Orchestrates {@code FETCH_CURRENT_MEMBERSHIP}, resolving the member's DB plan or a "No active plan" summary.
  */
 @Slf4j
 @Service
@@ -53,26 +51,16 @@ public class FetchCurrentMembershipService implements MemberOperation {
         Member member = memberContextHelper.resolveCurrentMember();
         LocalDate today = LocalDate.now(geofenceValidations.resolveGymZoneId());
 
-        if (member.getType() == MemberType.TRIAL && member.getTrialEndDate() != null) {
-            long rawDaysLeft = ChronoUnit.DAYS.between(today, member.getTrialEndDate());
-            long totalDays = member.getJoinDate() != null
-                    ? ChronoUnit.DAYS.between(member.getJoinDate(), member.getTrialEndDate())
-                    : 0L;
-
-            CurrentMembershipResponse summary = CurrentMembershipResponse.builder()
-                    .type("TRIAL")
-                    .title("Trial Access")
-                    .daysLeft(Math.max(rawDaysLeft, 0L))
-                    .totalDays(Math.max(totalDays, 0L))
-                    .expired(rawDaysLeft <= 0)
-                    .build();
-
-            return mapper.toCurrentMembershipResponse("Current membership fetched successfully", summary);
-        }
-
         List<MemberMembership> memberships = memberMembershipRepository.findAllWithPlanByMemberIdIn(List.of(member.getId()));
         if (memberships.isEmpty()) {
-            throw new ResourceNotFoundException("No active membership found");
+            CurrentMembershipResponse noPlan = CurrentMembershipResponse.builder()
+                    .type("NONE")
+                    .title("No active plan")
+                    .daysLeft(0L)
+                    .totalDays(0L)
+                    .expired(true)
+                    .build();
+            return mapper.toCurrentMembershipResponse("No active plan", noPlan);
         }
 
         MemberMembership selected = memberships.stream()
@@ -88,14 +76,19 @@ public class FetchCurrentMembershipService implements MemberOperation {
         long rawDaysLeft = selected.getEndDate() != null
                 ? ChronoUnit.DAYS.between(today, selected.getEndDate())
                 : 0L;
-        long totalDays = selected.getPlan() != null ? (long) selected.getPlan().getDurationDays() : 0L;
+        long totalDays = selected.getPlan() != null && selected.getPlan().getDurationDays() != null
+                ? (long) selected.getPlan().getDurationDays()
+                : (selected.getStartDate() != null && selected.getEndDate() != null
+                        ? ChronoUnit.DAYS.between(selected.getStartDate(), selected.getEndDate())
+                        : 0L);
+        boolean expired = !selected.isActive() || selected.getEndDate() == null || rawDaysLeft <= 0;
 
         CurrentMembershipResponse summary = CurrentMembershipResponse.builder()
                 .type(isTrial ? "TRIAL" : "PAID")
-                .title(selected.getPlan() != null ? selected.getPlan().getName() : null)
+                .title(selected.getPlan() != null ? selected.getPlan().getName() : "No active plan")
                 .daysLeft(Math.max(rawDaysLeft, 0L))
                 .totalDays(Math.max(totalDays, 0L))
-                .expired(!selected.isActive() || rawDaysLeft <= 0)
+                .expired(expired)
                 .build();
 
         return mapper.toCurrentMembershipResponse("Current membership fetched successfully", summary);

@@ -59,6 +59,9 @@ public class RequestMembershipService implements MemberOperation {
         if (!plan.isActive()) {
             throw new BadRequestException("Selected membership plan is not active");
         }
+        if (plan.isTrial()) {
+            throw new BadRequestException("Trial membership plans cannot be requested directly");
+        }
 
         membershipRequestRepository
                 .findByUserIdAndPlanIdAndStatus(

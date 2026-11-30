@@ -170,6 +170,21 @@ public class TenantAdminValidationsImpl implements TenantAdminValidations {
         if (request.getDurationDays() == null || request.getDurationDays() < 1) {
             throw new BadRequestException("durationDays must be at least 1");
         }
+        if (Boolean.TRUE.equals(request.getIsTrial())) {
+            validateTrialPlanCreation(request);
+        }
+    }
+
+    private void validateTrialPlanCreation(final CreatePlanRequest request) {
+        if (request.getBasePrice().compareTo(BigDecimal.ZERO) != 0) {
+            throw new BadRequestException("Trial membership plan basePrice must be 0.00");
+        }
+        if (request.getDiscountType() != null || request.getDiscountValue() != null) {
+            throw new BadRequestException("Trial membership plans cannot have discounts");
+        }
+        if (membershipPlanRepository.existsByTrialTrueAndActiveTrue()) {
+            throw new ConflictException("An active trial membership plan already exists for this gym");
+        }
     }
 
     @Override

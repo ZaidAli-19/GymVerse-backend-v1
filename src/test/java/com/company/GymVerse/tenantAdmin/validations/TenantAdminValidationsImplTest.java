@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TenantAdminValidationsImplTest {
 
     private Set<String> existingPlanNames;
+    private boolean hasActiveTrial;
     private Set<String> existingTierNames;
     private TenantAdminValidationsImpl validations;
     private final Set<String> allowedFields = Set.of("id", "name", "basePrice");
@@ -32,13 +33,17 @@ class TenantAdminValidationsImplTest {
     @BeforeEach
     void setUp() {
         existingPlanNames = new HashSet<>();
+        hasActiveTrial = false;
         existingTierNames = new HashSet<>(Set.of("ELITE", "LEGENDARY"));
 
         MembershipPlanRepository planRepo = (MembershipPlanRepository) Proxy.newProxyInstance(
                 MembershipPlanRepository.class.getClassLoader(),
                 new Class<?>[]{MembershipPlanRepository.class},
-                (proxy, method, args) -> "existsByNameIgnoreCase".equals(method.getName())
-                        && existingPlanNames.contains(((String) args[0]).toLowerCase())
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "existsByNameIgnoreCase" -> existingPlanNames.contains(((String) args[0]).toLowerCase());
+                    case "existsByTrialTrueAndActiveTrue" -> hasActiveTrial;
+                    default -> false;
+                }
         );
         PlanTierRepository tierRepo = (PlanTierRepository) Proxy.newProxyInstance(
                 PlanTierRepository.class.getClassLoader(),
@@ -126,5 +131,48 @@ class TenantAdminValidationsImplTest {
         assertThatThrownBy(() -> validations.validateCreatePlan(badDiscount))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Flat discount cannot exceed basePrice");
+    }
+
+    @Test
+    @DisplayName("Enforces free-trial zero pricing, no discounts, and single active trial plan per gym")
+    void validateCreatePlan_TrialGuards() {
+        CreatePlanRequest pricedTrial = CreatePlanRequest.builder()
+                .name("Paid Trial")
+                .tier("ELITE")
+                .facilities(List.of("Cardio"))
+                .basePrice(new BigDecimal("5.00"))
+                .durationDays(3)
+                .isTrial(true)
+                .build();
+        assertThatThrownBy(() -> validations.validateCreatePlan(pricedTrial))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("basePrice must be 0.00");
+
+        CreatePlanRequest discountedTrial = CreatePlanRequest.builder()
+                .name("Discounted Trial")
+                .tier("ELITE")
+                .facilities(List.of("Cardio"))
+                .basePrice(BigDecimal.ZERO)
+                .discountType(DiscountType.PERCENTAGE)
+                .discountValue(new BigDecimal("10"))
+                .durationDays(3)
+                .isTrial(true)
+                .build();
+        assertThatThrownBy(() -> validations.validateCreatePlan(discountedTrial))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("cannot have discounts");
+
+        hasActiveTrial = true;
+        CreatePlanRequest secondTrial = CreatePlanRequest.builder()
+                .name("Second Trial")
+                .tier("ELITE")
+                .facilities(List.of("Cardio"))
+                .basePrice(BigDecimal.ZERO)
+                .durationDays(7)
+                .isTrial(true)
+                .build();
+        assertThatThrownBy(() -> validations.validateCreatePlan(secondTrial))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("active trial membership plan already exists");
     }
 }

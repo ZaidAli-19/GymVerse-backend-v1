@@ -103,7 +103,7 @@ class PlansSpecificationIntegrationTest {
                             .tier("SPARTAN")
                             .customTheme(PlanTheme.OCEAN_BLUE)
                             .facilities(List.of("CrossFit", "Cardio"))
-                            .basePrice(new BigDecimal("20.00"))
+                            .basePrice(BigDecimal.ZERO)
                             .durationDays(7)
                             .isTrial(true)
                             .build())

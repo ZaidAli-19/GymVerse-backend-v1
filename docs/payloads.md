@@ -2903,7 +2903,7 @@ curl -X POST "http://localhost:8080/api/tenant-admin" \
        "tier": "SPARTAN",
        "customTheme": "EMERALD_GREEN",
        "facilities": ["Cardio", "CrossFit"],
-       "basePrice": 25.00,
+       "basePrice": 0.00,
        "durationDays": 7,
        "isTrial": true
      }
@@ -2923,8 +2923,8 @@ curl -X POST "http://localhost:8080/api/tenant-admin" \
         "tierName": "SPARTAN",
         "themeKey": "EMERALD_GREEN",
         "facilities": ["Cardio", "CrossFit"],
-        "basePrice": 25.00,
-        "finalPrice": 25.00,
+        "basePrice": 0.00,
+        "finalPrice": 0.00,
         "hasOffer": false,
         "durationDays": 7,
         "isTrial": true,
@@ -2932,9 +2932,9 @@ curl -X POST "http://localhost:8080/api/tenant-admin" \
       }
     }
     ```
-11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `409 Conflict` (duplicate plan name).
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `409 Conflict` (duplicate plan name or active trial plan already exists).
 12. **Implementation References:** `CreatePlanService`, `PlanHelper`, `MembershipCalculationHelper`, `CreatePlanRequest`.
-13. **Business Rules:** Auto-persists new custom tiers and facility names for reuse in filter dropdowns.
+13. **Business Rules:** Auto-persists new custom tiers and facility names for reuse in filter dropdowns. Trial plans (`isTrial = true`) must have `basePrice = 0.00`, cannot carry discounts, and at most one active trial plan may exist per gym.
 
 #### Copy-Pasteable cURL Command
 ```bash
@@ -2979,9 +2979,9 @@ curl -X POST "http://localhost:8080/api/tenant-admin" \
    }
    ```
 10. **Success Response (`200 OK`):** Returns updated `planItemResponse`.
-11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+11. **Error Responses:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict` (reactivating a trial plan while another active trial exists).
 12. **Implementation References:** `UpdatePlanAvailabilityService`, `UpdatePlanAvailabilityRequest`.
-13. **Business Rules:** Inactive plans cannot be assigned when approving new join requests.
+13. **Business Rules:** Inactive plans cannot be assigned when approving new join requests. At most one active trial plan may exist per gym.
 
 #### Copy-Pasteable cURL Command
 ```bash
@@ -3998,9 +3998,9 @@ curl -X POST "http://localhost:8080/api/member" \
       }
     }
     ```
-11. **Error Responses:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (no membership).
+11. **Error Responses:** `401 Unauthorized`, `403 Forbidden`.
 12. **Implementation References:** `MemberController`, `FetchCurrentMembershipService`, `MemberMembershipRepository`.
-13. **Business Rules:** Supports both `MemberType.TRIAL` (`trialEndDate`) and `MemberMembership.isTrial()` / `MembershipPlan.isTrial()` trial semantics.
+13. **Business Rules:** Fetches the member's `MemberMembership` + `MembershipPlan` directly from the database (supporting `TRIAL` and `PAID` plans). When the member has no plan in the database, returns `200 OK` with `"message": "No active plan"` and `currentMembershipResponse` (`type: "NONE"`, `title: "No active plan"`, `daysLeft: 0`, `totalDays: 0`, `expired: true`).
 
 #### Copy-Pasteable cURL Command
 ```bash
@@ -4034,7 +4034,7 @@ curl -X POST "http://localhost:8080/api/member" \
      }
    }
    ```
-   **Validation Rules:** `planId` required; plan must exist and be `active = true`; duplicate `PENDING` request for same `(userId, planId)` is rejected with `409 Conflict`.
+   **Validation Rules:** `planId` required; plan must exist, be `active = true`, and not be a trial plan (`isTrial = false`); duplicate `PENDING` request for same `(userId, planId)` is rejected with `409 Conflict`.
 10. **Success Response (`200 OK`):**
     ```json
     {
@@ -4043,7 +4043,7 @@ curl -X POST "http://localhost:8080/api/member" \
       "timestamp": "2026-11-30T07:22:00Z"
     }
     ```
-11. **Error Responses:** `400 Bad Request` (null `planId` / inactive plan), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (plan not found), `409 Conflict` (duplicate `PENDING` request).
+11. **Error Responses:** `400 Bad Request` (null `planId` / inactive plan / trial plan), `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (plan not found), `409 Conflict` (duplicate `PENDING` request).
 12. **Implementation References:** `MemberController`, `RequestMembershipService`, `MembershipRequestRepository`.
 13. **Business Rules:** Persists `MembershipRequest(status = PENDING, requestDate = Instant.now())`.
 

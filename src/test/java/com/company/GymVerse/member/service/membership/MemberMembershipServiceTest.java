@@ -84,7 +84,11 @@ class MemberMembershipServiceTest {
                 .id(2L).name("Archived Plan").durationDays(30)
                 .basePrice(new BigDecimal("80.00")).finalPrice(new BigDecimal("80.00"))
                 .active(false).trial(false).build();
-        plans = Map.of(1L, activePlan, 2L, inactivePlan);
+        MembershipPlan trialPlan = MembershipPlan.builder()
+                .id(3L).name("Free Trial").durationDays(3)
+                .basePrice(BigDecimal.ZERO).finalPrice(BigDecimal.ZERO)
+                .active(true).trial(true).build();
+        plans = Map.of(1L, activePlan, 2L, inactivePlan, 3L, trialPlan);
 
         TenantUserRepository userRepo = (TenantUserRepository) Proxy.newProxyInstance(
                 TenantUserRepository.class.getClassLoader(),
@@ -156,30 +160,40 @@ class MemberMembershipServiceTest {
     }
 
     @Test
-    @DisplayName("FETCH_CURRENT_MEMBERSHIP handles TRIAL, PAID, expired, and missing memberships")
+    @DisplayName("FETCH_CURRENT_MEMBERSHIP fetches DB TRIAL/PAID/expired plans and returns No active plan when empty")
     void fetchCurrentMembership_AllStates() {
-        // Missing -> 404
-        assertThatThrownBy(() -> fetchCurrentMembershipService.execute(MemberRequest.builder()
-                .memberRequestType(MemberRequestType.FETCH_CURRENT_MEMBERSHIP).build()))
-                .isInstanceOf(ResourceNotFoundException.class);
+        // No membership -> 200 "No active plan"
+        MemberResponse noneRes = fetchCurrentMembershipService.execute(MemberRequest.builder()
+                .memberRequestType(MemberRequestType.FETCH_CURRENT_MEMBERSHIP).build());
+        assertThat(noneRes.getMessage()).isEqualTo("No active plan");
+        assertThat(noneRes.getCurrentMembershipResponse().getType()).isEqualTo("NONE");
+        assertThat(noneRes.getCurrentMembershipResponse().getTitle()).isEqualTo("No active plan");
+        assertThat(noneRes.getCurrentMembershipResponse().getDaysLeft()).isZero();
+        assertThat(noneRes.getCurrentMembershipResponse().getTotalDays()).isZero();
+        assertThat(noneRes.getCurrentMembershipResponse().getExpired()).isTrue();
 
-        // Date-based TRIAL
+        // Active DB TRIAL plan (also with MemberType.TRIAL set on Member)
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
         member.setType(MemberType.TRIAL);
-        member.setTrialEndDate(LocalDate.now(ZoneOffset.UTC).plusDays(5));
+        member.setTrialEndDate(today.plusDays(3));
+        memberships.add(MemberMembership.builder()
+                .id(1L).member(member).plan(plans.get(3L))
+                .startDate(today).endDate(today.plusDays(3))
+                .active(true).trial(true).build());
         MemberResponse trialRes = fetchCurrentMembershipService.execute(MemberRequest.builder()
                 .memberRequestType(MemberRequestType.FETCH_CURRENT_MEMBERSHIP).build());
         assertThat(trialRes.getCurrentMembershipResponse().getType()).isEqualTo("TRIAL");
-        assertThat(trialRes.getCurrentMembershipResponse().getTitle()).isEqualTo("Trial Access");
-        assertThat(trialRes.getCurrentMembershipResponse().getDaysLeft()).isEqualTo(5L);
-        assertThat(trialRes.getCurrentMembershipResponse().getTotalDays()).isEqualTo(7L);
+        assertThat(trialRes.getCurrentMembershipResponse().getTitle()).isEqualTo("Free Trial");
+        assertThat(trialRes.getCurrentMembershipResponse().getDaysLeft()).isEqualTo(3L);
+        assertThat(trialRes.getCurrentMembershipResponse().getTotalDays()).isEqualTo(3L);
         assertThat(trialRes.getCurrentMembershipResponse().getExpired()).isFalse();
 
         // Active PAID membership
+        memberships.clear();
         member.setType(MemberType.REGULAR);
         member.setTrialEndDate(null);
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
         memberships.add(MemberMembership.builder()
-                .id(1L).member(member).plan(plans.get(1L))
+                .id(2L).member(member).plan(plans.get(1L))
                 .startDate(today.minusDays(10)).endDate(today.plusDays(20))
                 .active(true).trial(false).build());
 
@@ -190,6 +204,19 @@ class MemberMembershipServiceTest {
         assertThat(paidRes.getCurrentMembershipResponse().getDaysLeft()).isEqualTo(20L);
         assertThat(paidRes.getCurrentMembershipResponse().getTotalDays()).isEqualTo(30L);
         assertThat(paidRes.getCurrentMembershipResponse().getExpired()).isFalse();
+
+        // Expired membership
+        memberships.clear();
+        memberships.add(MemberMembership.builder()
+                .id(3L).member(member).plan(plans.get(1L))
+                .startDate(today.minusDays(40)).endDate(today.minusDays(10))
+                .active(false).trial(false).build());
+        MemberResponse expiredRes = fetchCurrentMembershipService.execute(MemberRequest.builder()
+                .memberRequestType(MemberRequestType.FETCH_CURRENT_MEMBERSHIP).build());
+        assertThat(expiredRes.getCurrentMembershipResponse().getType()).isEqualTo("PAID");
+        assertThat(expiredRes.getCurrentMembershipResponse().getTitle()).isEqualTo("Elite Monthly");
+        assertThat(expiredRes.getCurrentMembershipResponse().getDaysLeft()).isZero();
+        assertThat(expiredRes.getCurrentMembershipResponse().getExpired()).isTrue();
     }
 
     @Test
@@ -201,6 +228,14 @@ class MemberMembershipServiceTest {
                 .requestMembershipRequest(RequestMembershipRequest.builder().planId(2L).build())
                 .build()))
                 .isInstanceOf(BadRequestException.class);
+
+        // Trial plan -> 400 (trials are admin-assigned on join approval, not member-requested)
+        assertThatThrownBy(() -> requestMembershipService.execute(MemberRequest.builder()
+                .memberRequestType(MemberRequestType.REQUEST_MEMBERSHIP)
+                .requestMembershipRequest(RequestMembershipRequest.builder().planId(3L).build())
+                .build()))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Trial membership plans cannot be requested directly");
 
         // Unknown plan -> 404
         assertThatThrownBy(() -> requestMembershipService.execute(MemberRequest.builder()

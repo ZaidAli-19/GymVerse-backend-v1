@@ -38,6 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -84,7 +85,7 @@ class MemberUnifiedGatewayIntegrationTest {
         tenantFlywayService.migrate(TENANT_DB);
 
         routingBridge.runInTenant(TENANT_DB, () -> {
-            LocalDate today = LocalDate.now();
+            LocalDate today = LocalDate.now(ZoneOffset.UTC);
             gymConfigRepository.saveAndFlush(GymConfig.builder()
                     .latitude(GYM_LAT).longitude(GYM_LNG).radius(200.0)
                     .timeZone("UTC").openingTime(LocalTime.of(5, 0)).closingTime(LocalTime.of(23, 0)).build());
@@ -98,6 +99,10 @@ class MemberUnifiedGatewayIntegrationTest {
                     .name("Elite Pro Annual").planTier(elite)
                     .basePrice(new BigDecimal("900.00")).finalPrice(new BigDecimal("900.00"))
                     .durationDays(365).active(true).build());
+            MembershipPlan trialPlan = membershipPlanRepository.saveAndFlush(MembershipPlan.builder()
+                    .name("3-Day Free Trial").planTier(elite)
+                    .basePrice(BigDecimal.ZERO).finalPrice(BigDecimal.ZERO)
+                    .durationDays(3).trial(true).active(true).build());
             upgradePlanId = proPlan.getId();
 
             TenantUser u1 = tenantUserRepository.saveAndFlush(TenantUser.builder()
@@ -116,7 +121,12 @@ class MemberUnifiedGatewayIntegrationTest {
                     .centralUserId(9502L).firstName("Bob").lastName("Stone")
                     .email("bob@gym.com").role(TenantRole.MEMBER).active(true).build());
             Member m2 = memberRepository.saveAndFlush(Member.builder()
-                    .user(u2).joinDate(today).gymId("MEM-9502").type(MemberType.TRIAL).trialEndDate(today.plusDays(7)).build());
+                    .user(u2).joinDate(today).gymId("MEM-9502").type(MemberType.TRIAL).trialEndDate(today.plusDays(3)).build());
+            memberMembershipRepository.saveAndFlush(MemberMembership.builder()
+                    .member(m2).plan(trialPlan).priceAtPurchase(BigDecimal.ZERO)
+                    .finalPrice(BigDecimal.ZERO).paidAmount(BigDecimal.ZERO)
+                    .paymentStatus(PaymentStatus.PAID).startDate(today).endDate(today.plusDays(3))
+                    .active(true).trial(true).build());
             bobId = m2.getId();
 
             TenantUser u3 = tenantUserRepository.saveAndFlush(TenantUser.builder()
@@ -170,7 +180,19 @@ class MemberUnifiedGatewayIntegrationTest {
                         .content("{\"memberRequestType\":\"FETCH_CURRENT_MEMBERSHIP\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.currentMembershipResponse.type").value("TRIAL"))
-                .andExpect(jsonPath("$.currentMembershipResponse.title").value("Trial Access"));
+                .andExpect(jsonPath("$.currentMembershipResponse.title").value("3-Day Free Trial"))
+                .andExpect(jsonPath("$.currentMembershipResponse.daysLeft").value(3))
+                .andExpect(jsonPath("$.currentMembershipResponse.totalDays").value(3))
+                .andExpect(jsonPath("$.currentMembershipResponse.expired").value(false));
+
+        mockMvc.perform(post("/api/member").header("Authorization", carolToken).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"memberRequestType\":\"FETCH_CURRENT_MEMBERSHIP\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("No active plan"))
+                .andExpect(jsonPath("$.currentMembershipResponse.type").value("NONE"))
+                .andExpect(jsonPath("$.currentMembershipResponse.title").value("No active plan"))
+                .andExpect(jsonPath("$.currentMembershipResponse.daysLeft").value(0))
+                .andExpect(jsonPath("$.currentMembershipResponse.expired").value(true));
 
         mockMvc.perform(post("/api/member").header("Authorization", aliceToken).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"memberRequestType\":\"REQUEST_MEMBERSHIP\",\"requestMembershipRequest\":{\"planId\":%d,\"note\":\"Upgrade\"}}".formatted(upgradePlanId)))

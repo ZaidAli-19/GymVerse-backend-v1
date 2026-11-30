@@ -17,5 +17,9 @@ public interface MembershipPlanRepository extends JpaRepository<MembershipPlan, 
 
     boolean existsByNameIgnoreCase(String name);
 
+    boolean existsByTrialTrueAndActiveTrue();
+
+    boolean existsByTrialTrueAndActiveTrueAndIdNot(Long id);
+
     long countByActiveTrue();
 }

@@ -1,5 +1,6 @@
 package com.company.GymVerse.tenantAdmin.service.plans;
 
+import com.company.GymVerse.exceptions.common.ConflictException;
 import com.company.GymVerse.exceptions.common.ResourceNotFoundException;
 import com.company.GymVerse.models.tenant.MembershipPlan;
 import com.company.GymVerse.repositories.tenant.MembershipPlanRepository;
@@ -47,7 +48,13 @@ public class UpdatePlanAvailabilityService implements TenantAdminOperation {
         MembershipPlan plan = membershipPlanRepository.findById(payload.getPlanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Membership plan not found with ID: " + payload.getPlanId()));
 
-        plan.setActive(Boolean.TRUE.equals(payload.getActive()));
+        boolean targetActive = Boolean.TRUE.equals(payload.getActive());
+        if (targetActive && plan.isTrial() && !plan.isActive()
+                && membershipPlanRepository.existsByTrialTrueAndActiveTrueAndIdNot(plan.getId())) {
+            throw new ConflictException("An active trial membership plan already exists for this gym");
+        }
+
+        plan.setActive(targetActive);
         MembershipPlan saved = membershipPlanRepository.save(plan);
 
         PlanItemResponse item = mapper.toPlanItem(saved);
