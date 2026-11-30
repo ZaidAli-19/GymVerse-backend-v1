@@ -14,7 +14,7 @@ Click on any module or operation to jump directly to its API specification and c
 | **2** | [**Authentication & Security**](#section-2) | `POST /api/auth` | Public & Master Account | • [2.1 Signup Initiate](#op-2-1)<br>• [2.2 Signup Verify OTP](#op-2-2)<br>• [2.3 Signup Complete](#op-2-3)<br>• [2.4 Password Login](#op-2-4)<br>• [2.5 Login OTP Initiate](#op-2-5)<br>• [2.6 Login OTP Verify](#op-2-6)<br>• [2.7 Token Refresh](#op-2-7)<br>• [2.8 Forgot Password Initiate](#op-2-8)<br>• [2.9 Forgot Password Verify OTP](#op-2-9)<br>• [2.10 Forgot Password Reset](#op-2-10)<br>• [2.11 Switch Tenant & Token Exchange](#op-2-11) |
 | **3** | [**Central User Gateway**](#section-3) | `POST /api/user` | Master User (`MASTER_ACCOUNT`) | • [3.1 Register Gym & Dynamic Provisioning](#op-3-1)<br>• [3.2 Fetch My Tenants Directory](#op-3-2)<br>• [3.3 Fetch Gym by Code (Discovery)](#op-3-3)<br>• [3.4 Submit Join Request](#op-3-4) |
 | **4** | [**Tenant Administration**](#section-4) | `POST /api/tenant-admin` | Tenant Admin (`TENANT_ACCOUNT` + `ROLE_TENANT_ADMIN`) | • [4.1 Fetch SaaS Subscription & Entitlements](#op-4-1)<br>• [4.2 Fetch Members Summary](#op-4-2)<br>• [4.3 Fetch Members Directory](#op-4-3)<br>• [4.4 Fetch Member Details](#op-4-4)<br>• [4.5 Fetch Trainers Summary](#op-4-5)<br>• [4.6 Fetch Trainers Address Book](#op-4-6)<br>• [4.7 Fetch Finance Overview](#op-4-7)<br>• [4.8 Fetch Expense Transactions](#op-4-8)<br>• [4.9 Create Expense](#op-4-9)<br>• [4.10 Fetch Plans Summary](#op-4-10)<br>• [4.11 Fetch Plan Filter Options](#op-4-11)<br>• [4.12 Fetch Plans Catalog](#op-4-12)<br>• [4.13 Create Membership Plan](#op-4-13)<br>• [4.14 Update Plan Availability](#op-4-14)<br>• [4.15 Fetch Join Requests](#op-4-15)<br>• [4.16 Approve Join Request](#op-4-16)<br>• [4.17 Reject Join Request](#op-4-17)<br>• [4.18 Fetch Admin Dashboard](#op-4-18)<br>• [4.19 Fetch Live Roster](#op-4-19) |
-| **5** | [**Tenant Member Gateway**](#section-5) | `POST /api/member` | Tenant Member (`TENANT_ACCOUNT` + `ROLE_MEMBER`) | • [5.1 Check In (`CHECK_IN`)](#op-5-1)<br>• [5.2 Check Out (`CHECK_OUT`)](#op-5-2)<br>• [5.3 Auto Check Out (`AUTO_CHECK_OUT`)](#op-5-3)<br>• [5.4 Fetch Attendance History (`FETCH_ATTENDANCE_HISTORY`)](#op-5-4)<br>• [5.5 Search Member (`SEARCH_MEMBER`)](#op-5-5)<br>• [5.6 Send Friend Request (`SEND_FRIEND_REQUEST`)](#op-5-6)<br>• [5.7 Accept Friend Request (`ACCEPT_FRIEND_REQUEST`)](#op-5-7)<br>• [5.8 Reject Friend Request (`REJECT_FRIEND_REQUEST`)](#op-5-8)<br>• [5.9 Remove Friend (`REMOVED_FRIEND`)](#op-5-9)<br>• [5.10 Add Custom Friend Name (`ADD_CUSTOM_NAME`)](#op-5-10)<br>• [5.11 Fetch Friend Requests (`GET_FRIEND_REQUESTS`)](#op-5-11)<br>• [5.12 Friends Dashboard (`GET_MY_FRIENDS`)](#op-5-12)<br>• [5.13 Friend Gym-Together Detail (`GET_FRIEND_DETAIL`)](#op-5-13)<br>• [5.14 Fetch Current Membership (`FETCH_CURRENT_MEMBERSHIP`)](#op-5-14)<br>• [5.15 Request Membership (`REQUEST_MEMBERSHIP`)](#op-5-15)<br>• [5.16 Fetch Plan Catalog (`FETCH_PLANS`)](#op-5-16) |
+| **5** | [**Tenant Member Gateway**](#section-5) | `POST /api/member` | Tenant Member (`TENANT_ACCOUNT` + `ROLE_MEMBER`) | • [5.1 Check In (`CHECK_IN`)](#op-5-1)<br>• [5.2 Check Out (`CHECK_OUT`)](#op-5-2)<br>• [5.3 Auto Check Out (`AUTO_CHECK_OUT`)](#op-5-3)<br>• [5.4 Fetch Attendance History (`FETCH_ATTENDANCE_HISTORY`)](#op-5-4)<br>• [5.5 Search Member (`SEARCH_MEMBER`)](#op-5-5)<br>• [5.6 Send Friend Request (`SEND_FRIEND_REQUEST`)](#op-5-6)<br>• [5.7 Accept Friend Request (`ACCEPT_FRIEND_REQUEST`)](#op-5-7)<br>• [5.8 Reject Friend Request (`REJECT_FRIEND_REQUEST`)](#op-5-8)<br>• [5.9 Remove Friend (`REMOVED_FRIEND`)](#op-5-9)<br>• [5.10 Add Custom Friend Name (`ADD_CUSTOM_NAME`)](#op-5-10)<br>• [5.11 Fetch Friend Requests (`GET_FRIEND_REQUESTS`)](#op-5-11)<br>• [5.12 Friends Dashboard (`GET_MY_FRIENDS`)](#op-5-12)<br>• [5.13 Friend Gym-Together Detail (`GET_FRIEND_DETAIL`)](#op-5-13)<br>• [5.14 Fetch Current Membership (`FETCH_CURRENT_MEMBERSHIP`)](#op-5-14)<br>• [5.15 Request Membership (`REQUEST_MEMBERSHIP`)](#op-5-15)<br>• [5.16 Fetch Plan Catalog (`FETCH_PLANS`)](#op-5-16)<br>• [5.17 Live Attendance WebSocket (`WS /ws`)](#op-5-17) |
 
 ---
 
@@ -4119,5 +4119,55 @@ curl -X POST "http://localhost:8080/api/member" \
      -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
      -d '{"memberRequestType":"FETCH_PLANS"}'
 ```
+
+---
+
+<a id="op-5-17"></a>
+### 5.17 Live Attendance Real-Time WebSocket Broadcast (`WS /ws`)
+
+1. **Feature / Module:** Reusable Live Attendance Pipeline (`attendance` + `messaging/kafka` + `WebSocketConfig`)
+2. **Protocol / Transport:** STOMP over Native WebSocket (`ws://localhost:8081/ws`)
+3. **STOMP Subscribe Destination:** `/topic/live-attendance/{tenantDbName}`
+4. **Purpose:** Server-to-client push broadcast delivering real-time live gym count and check-in/check-out member updates whenever a member triggers `CHECK_IN`, `CHECK_OUT`, or `AUTO_CHECK_OUT` (via Kafka `attendance-events` -> Redis Hash `gymverse:live:attendance:{tenantDbName}` -> `SimpMessagingTemplate`).
+5. **Authentication & Authorization:** Protected at the **HTTP handshake** (`/ws` / `/ws/**`) demanding a valid `TENANT_ACCOUNT` access JWT (`ROLE_TENANT_ADMIN` or `ROLE_MEMBER`) passed via `Authorization: Bearer <TENANT_JWT>` header **or** query param `/ws?token=<TENANT_JWT>` (for browsers). STOMP frames themselves carry no extra auth overhead.
+6. **Connection Headers / Query Param:** `Authorization: Bearer <TENANT_JWT>` or `ws://localhost:8081/ws?token=<TENANT_JWT>`
+7. **Inbound Client Messages:** None (one-way server broadcast; zero `@MessageMapping` endpoints).
+8. **Query Parameters:** `token=<TENANT_JWT>` (optional fallback for browser `WebSocket` clients when `Authorization` header cannot be attached to the HTTP handshake).
+9. **Request Payload:** N/A (`SUBSCRIBE` to `/topic/live-attendance/{tenantDbName}`).
+10. **Server Broadcast Payload (`LiveAttendanceBroadcast` JSON):**
+    ```json
+    {
+      "tenantDbName": "gymverse_tenant_iron_paradise_1",
+      "eventType": "CHECK_IN",
+      "liveCount": 14,
+      "member": {
+        "memberId": 101,
+        "gymId": "MEM-101",
+        "fullName": "Alice Ray",
+        "email": "alice@gym.com",
+        "phoneNumber": "+911234567890",
+        "checkInTime": "2026-11-30T07:15:00Z",
+        "elapsedMinutes": 0
+      },
+      "timestamp": "2026-11-30T07:15:00Z"
+    }
+    ```
+11. **Error Responses:** `401 Unauthorized` (missing/expired/refresh JWT on `/ws` handshake), `403 Forbidden` (`MASTER_ACCOUNT` token on `/ws` handshake).
+12. **Implementation References:** `WebSocketConfig`, `SecurityConfig`, `JwtFilter`, `LiveAttendanceTransactionalRelay`, `LiveAttendanceCacheService`, `LiveAttendanceEventListener`, `AttendanceQueryServiceImpl`.
+13. **Business Rules:** Events publish strictly `AFTER_COMMIT`; Redis Hash `HSET`/`HDEL` keeps `liveCount = HLEN` idempotent; initial snapshot loads via HTTP `FETCH_ADMIN_DASHBOARD` / `FETCH_LIVE_ROSTER` (Redis-first with automatic MySQL fallback).
+
+#### Frontend STOMP Client Snippet (`@stomp/stompjs`)
+```javascript
+const client = new Client({
+  brokerURL: `ws://localhost:8081/ws?token=${encodeURIComponent(tenantJwt)}`,
+  onConnect: () => {
+    client.subscribe(`/topic/live-attendance/${tenantDbName}`, (frame) => {
+      const update = JSON.parse(frame.body); // { liveCount, eventType, member, timestamp }
+    });
+  }
+});
+client.activate();
+```
+
 
 

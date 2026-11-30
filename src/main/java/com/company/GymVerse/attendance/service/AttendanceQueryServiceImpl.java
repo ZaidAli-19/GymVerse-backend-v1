@@ -12,8 +12,10 @@ import com.company.GymVerse.models.tenant.MembershipPlan;
 import com.company.GymVerse.models.tenant.PlanTier;
 import com.company.GymVerse.models.tenant.TenantUser;
 import com.company.GymVerse.models.tenant.enums.AttendanceStatus;
+import com.company.GymVerse.multitanancy.TenantContext;
 import com.company.GymVerse.repositories.tenant.AttendanceRepository;
 import com.company.GymVerse.repositories.tenant.MemberMembershipRepository;
+import com.company.GymVerse.repositories.tenant.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Page;
@@ -29,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -36,10 +39,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * Live database-backed implementation of {@link AttendanceQueryPort}.
+ * Redis-accelerated, MySQL-backed implementation of {@link AttendanceQueryPort}.
  * Decoupled from {@code member} and {@code tenantAdmin} so all tenant roles share live occupancy queries.
  */
 @Service
@@ -52,14 +58,27 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
     private static final String STATUS_TRIAL = "TRIAL";
 
     private final AttendanceRepository attendanceRepository;
+    private final MemberRepository memberRepository;
     private final MemberMembershipRepository memberMembershipRepository;
     private final AttendanceGeofenceValidations geofenceValidations;
+    private final LiveAttendanceCacheService liveAttendanceCacheService;
+
+    private record LiveSessionSnapshot(
+            Long memberId,
+            Member member,
+            Instant checkInTime,
+            String gymId,
+            String fullName,
+            String email,
+            String phoneNumber
+    ) {
+    }
 
     @Override
     @Transactional(readOnly = true, transactionManager = "tenantTransactionManager")
     public LiveAttendanceSummary getLiveAttendanceSummary(final LocalDate expiringSoonCutoff) {
-        Map<Long, Attendance> liveByMember = loadUniqueLiveSessions();
-        if (liveByMember.isEmpty()) {
+        List<LiveSessionSnapshot> snapshots = loadLiveSnapshots();
+        if (snapshots.isEmpty()) {
             return LiveAttendanceSummary.builder()
                     .liveMembersCount(0L)
                     .liveExpiringSoonCount(0L)
@@ -69,7 +88,8 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
                     .build();
         }
 
-        Map<Long, MemberMembership> primaryMembershipByMemberId = resolvePrimaryMemberships(liveByMember.keySet());
+        Set<Long> memberIds = snapshots.stream().map(LiveSessionSnapshot::memberId).collect(Collectors.toSet());
+        Map<Long, MemberMembership> primaryMembershipByMemberId = resolvePrimaryMemberships(memberIds);
         ZoneId zoneId = geofenceValidations.resolveGymZoneId();
         LocalDate today = LocalDate.now(zoneId);
         Instant now = Instant.now();
@@ -79,11 +99,9 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
         long liveTrialCount = 0L;
         long totalMinutes = 0L;
 
-        for (Map.Entry<Long, Attendance> entry : liveByMember.entrySet()) {
-            Attendance session = entry.getValue();
-            Member member = session.getMember();
-            MemberMembership primary = primaryMembershipByMemberId.get(entry.getKey());
-            String status = resolveMembershipStatus(member, primary, today);
+        for (LiveSessionSnapshot session : snapshots) {
+            MemberMembership primary = primaryMembershipByMemberId.get(session.memberId());
+            String status = resolveMembershipStatus(session.member(), primary, today);
 
             if (STATUS_TRIAL.equals(status)) {
                 liveTrialCount++;
@@ -97,10 +115,10 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
                 liveExpiringSoonCount++;
             }
 
-            totalMinutes += elapsedMinutes(session.getCheckInTime(), now);
+            totalMinutes += elapsedMinutes(session.checkInTime(), now);
         }
 
-        long liveCount = liveByMember.size();
+        long liveCount = snapshots.size();
         double avgMinutes = Math.round((totalMinutes / (double) liveCount) * 100.0) / 100.0;
 
         return LiveAttendanceSummary.builder()
@@ -164,7 +182,29 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
     @Override
     @Transactional(readOnly = true, transactionManager = "tenantTransactionManager")
     public List<Long> getLiveMemberIds() {
-        return new ArrayList<>(loadUniqueLiveSessions().keySet());
+        String tenantDb = TenantContext.getCurrentTenant();
+        Optional<List<LiveRosterEntry>> cached = liveAttendanceCacheService != null
+                ? liveAttendanceCacheService.getLiveEntriesIfPresent(tenantDb)
+                : Optional.empty();
+        if (cached.isPresent()) {
+            return cached.get().stream()
+                    .map(LiveRosterEntry::getMemberId)
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+        return loadLiveSnapshots().stream()
+                .map(LiveSessionSnapshot::memberId)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true, transactionManager = "tenantTransactionManager")
+    public Set<Long> getCheckedInTodayMemberIds(final Collection<Long> memberIds) {
+        if (memberIds == null || memberIds.isEmpty()) {
+            return Collections.emptySet();
+        }
+        LocalDate today = LocalDate.now(geofenceValidations.resolveGymZoneId());
+        return attendanceRepository.findCheckedInTodayOrLiveMemberIds(memberIds, today, AttendanceStatus.PRESENT);
     }
 
     @Override
@@ -175,12 +215,13 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
             final Pageable pageable
     ) {
         Pageable effectivePageable = pageable != null ? pageable : PageRequest.of(0, 10);
-        Map<Long, Attendance> liveByMember = loadUniqueLiveSessions();
-        if (liveByMember.isEmpty()) {
+        List<LiveSessionSnapshot> snapshots = loadLiveSnapshots();
+        if (snapshots.isEmpty()) {
             return Page.empty(effectivePageable);
         }
 
-        Map<Long, MemberMembership> primaryMembershipByMemberId = resolvePrimaryMemberships(liveByMember.keySet());
+        Set<Long> memberIds = snapshots.stream().map(LiveSessionSnapshot::memberId).collect(Collectors.toSet());
+        Map<Long, MemberMembership> primaryMembershipByMemberId = resolvePrimaryMemberships(memberIds);
         LocalDate today = LocalDate.now(geofenceValidations.resolveGymZoneId());
         Instant now = Instant.now();
 
@@ -188,22 +229,16 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
         String normalizedSearch = (search != null && !search.isBlank()) ? search.trim().toLowerCase(Locale.ROOT) : null;
 
         List<LiveRosterEntry> entries = new ArrayList<>();
-        for (Map.Entry<Long, Attendance> entry : liveByMember.entrySet()) {
-            Attendance session = entry.getValue();
-            Member member = session.getMember();
-            TenantUser user = member.getUser();
-            MemberMembership primary = primaryMembershipByMemberId.get(entry.getKey());
-            String status = resolveMembershipStatus(member, primary, today);
+        for (LiveSessionSnapshot session : snapshots) {
+            MemberMembership primary = primaryMembershipByMemberId.get(session.memberId());
+            String status = resolveMembershipStatus(session.member(), primary, today);
 
             if (!"ALL".equals(normalizedFilter) && !normalizedFilter.equals(status)) {
                 continue;
             }
 
-            String fullName = buildFullName(user);
-            String email = user != null ? user.getEmail() : null;
-            String phone = user != null ? user.getPhoneNumber() : null;
-
-            if (normalizedSearch != null && !matchesSearch(normalizedSearch, fullName, member.getGymId(), email, phone)) {
+            if (normalizedSearch != null && !matchesSearch(
+                    normalizedSearch, session.fullName(), session.gymId(), session.email(), session.phoneNumber())) {
                 continue;
             }
 
@@ -211,16 +246,16 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
             PlanTier tier = plan != null ? plan.getPlanTier() : null;
 
             entries.add(LiveRosterEntry.builder()
-                    .memberId(member.getId())
-                    .gymId(member.getGymId())
-                    .fullName(fullName)
-                    .email(email)
-                    .phoneNumber(phone)
+                    .memberId(session.memberId())
+                    .gymId(session.gymId())
+                    .fullName(session.fullName())
+                    .email(session.email())
+                    .phoneNumber(session.phoneNumber())
                     .membershipStatus(status)
                     .tierName(tier != null ? tier.getName() : null)
                     .themeKey(tier != null && tier.getThemeKey() != null ? tier.getThemeKey().name() : null)
-                    .checkInTime(session.getCheckInTime())
-                    .elapsedMinutes(elapsedMinutes(session.getCheckInTime(), now))
+                    .checkInTime(session.checkInTime())
+                    .elapsedMinutes(elapsedMinutes(session.checkInTime(), now))
                     .build());
         }
 
@@ -232,6 +267,69 @@ public class AttendanceQueryServiceImpl implements AttendanceQueryPort {
         }
         int end = Math.min(start + effectivePageable.getPageSize(), entries.size());
         return new PageImpl<>(entries.subList(start, end), effectivePageable, entries.size());
+    }
+
+    private List<LiveSessionSnapshot> loadLiveSnapshots() {
+        String tenantDb = TenantContext.getCurrentTenant();
+        Optional<List<LiveRosterEntry>> cached = liveAttendanceCacheService != null
+                ? liveAttendanceCacheService.getLiveEntriesIfPresent(tenantDb)
+                : Optional.empty();
+        if (cached.isPresent()) {
+            List<LiveRosterEntry> cachedEntries = cached.get();
+            if (cachedEntries.isEmpty()) {
+                return Collections.emptyList();
+            }
+            Set<Long> ids = cachedEntries.stream()
+                    .map(LiveRosterEntry::getMemberId)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
+            Map<Long, Member> membersById = (memberRepository != null && !ids.isEmpty())
+                    ? memberRepository.findByIdIn(ids).stream()
+                            .collect(Collectors.toMap(Member::getId, m -> m, (a, b) -> a))
+                    : Collections.emptyMap();
+            return cachedEntries.stream()
+                    .filter(entry -> entry.getMemberId() != null)
+                    .map(entry -> new LiveSessionSnapshot(
+                            entry.getMemberId(),
+                            membersById.get(entry.getMemberId()),
+                            entry.getCheckInTime(),
+                            entry.getGymId(),
+                            entry.getFullName(),
+                            entry.getEmail(),
+                            entry.getPhoneNumber()
+                    ))
+                    .toList();
+        }
+
+        Map<Long, Attendance> liveByMember = loadUniqueLiveSessions();
+        if (liveByMember.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<LiveSessionSnapshot> snapshots = new ArrayList<>(liveByMember.size());
+        List<LiveRosterEntry> warmEntries = new ArrayList<>(liveByMember.size());
+        for (Attendance session : liveByMember.values()) {
+            Member member = session.getMember();
+            TenantUser user = member.getUser();
+            String fullName = buildFullName(user);
+            String email = user != null ? user.getEmail() : null;
+            String phone = user != null ? user.getPhoneNumber() : null;
+            snapshots.add(new LiveSessionSnapshot(
+                    member.getId(), member, session.getCheckInTime(), member.getGymId(), fullName, email, phone));
+            warmEntries.add(LiveRosterEntry.builder()
+                    .memberId(member.getId())
+                    .gymId(member.getGymId())
+                    .fullName(fullName)
+                    .email(email)
+                    .phoneNumber(phone)
+                    .checkInTime(session.getCheckInTime())
+                    .build());
+        }
+
+        if (liveAttendanceCacheService != null && tenantDb != null && !tenantDb.isBlank()) {
+            liveAttendanceCacheService.warmUp(tenantDb, warmEntries);
+        }
+        return snapshots;
     }
 
     private Map<Long, Attendance> loadUniqueLiveSessions() {

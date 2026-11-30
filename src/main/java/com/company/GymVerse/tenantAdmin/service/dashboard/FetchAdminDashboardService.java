@@ -87,7 +87,6 @@ public class FetchAdminDashboardService implements TenantAdminOperation {
                 BigDecimal.valueOf(totalMembers)
         );
 
-        // TODO [ATTENDANCE-MODULE]: Populate live members and live expiring-soon counts via AttendanceQueryPort.
         LiveAttendanceSummary liveSummary = attendanceQueryPort.getLiveAttendanceSummary(expiringCutoff);
         long liveMembers = liveSummary != null ? liveSummary.getLiveMembersCount() : 0L;
         long liveExpiringSoonCount = liveSummary != null ? liveSummary.getLiveExpiringSoonCount() : 0L;

@@ -12,11 +12,11 @@
 | **Repository Root** | `D:\projects\GymVerse-Backend-v2` |
 | **Current Git Branch** | `GymVerse/dev` |
 | **Latest Git Commit** | `dc71223` (`story 5.7 completed`, local uncommitted refactor + Story 6.1) |
-| **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [Extended: Story 6.8 Pending]** |
-| **Current Phase Stage** | **Stories 6.1–6.7 Verified; Ready for Story 6.8 (Redis Live Dashboard/Roster Wiring, Batch Lookup & Docs)** |
-| **Last Completed Story** | **Story 6.7: Live Attendance Kafka Pipeline, Redis Hash Store & Protected WebSocket Broadcast** |
-| **Immediate Next Phase / Story** | **Story 6.8: Redis-Backed Live Dashboard & Roster Queries, Batch Lookup & API Docs** |
-| **Test Suite Health** | **Full Repository Suite (Phases 1–6): 323/323 Passing (0 Failures, 0 Errors, 0 Skipped)** |
+| **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [✅ 100% COMPLETED]** |
+| **Current Phase Stage** | **Phase 6 Completed (Stories 6.1–6.8 Verified; Ready for Review & Commit)** |
+| **Last Completed Story** | **Story 6.8: Redis-Backed Live Dashboard & Roster Queries, Batch Lookup & API Docs (`5.17`)** |
+| **Immediate Next Phase / Story** | **Phase 7: Trainer / Staff Module & Remaining Admin Operations** *(awaiting planning/kickoff)* |
+| **Test Suite Health** | **Full Repository Suite (Phases 1–6): 326/326 Passing (0 Failures, 0 Errors, 0 Skipped)** |
 | **Protected Code Status** | All 8 classes in `com.company.GymVerse.multitanancy` remain 100% byte-for-byte untouched |
 
 ---
@@ -127,7 +127,7 @@
                                     │
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ PHASE 6: MEMBER MODULE & REUSABLE ATTENDANCE ENGINE [IN PROGRESS]      │
+│ PHASE 6: MEMBER MODULE & REUSABLE ATTENDANCE ENGINE [✅ 100% COMPLETED]│
 │ - Story 6.1: Reusable /attendance Engine & Live AttendanceQueryPort    │ [✅ DONE]
 │ - Story 6.2: /api/member Gateway Core, Security & MemberContextHelper  │ [✅ DONE]
 │ - Story 6.3: Member Attendance Ops (Check-In/Out/Auto/History)         │ [✅ DONE]
@@ -135,7 +135,7 @@
 │ - Story 6.5: Friends Dashboard, Gym-Together Detail & Streak Engine    │ [✅ DONE]
 │ - Story 6.6: Membership Ops, Plan Catalog (`FETCH_PLANS`), E2E & Docs  │ [✅ DONE]
 │ - Story 6.7: Live Attendance Kafka, Redis Hash & Protected /ws Push    │ [✅ DONE]
-│ - Story 6.8: Redis Live Dashboard/Roster Wiring, Batch Lookup & Docs   │ [📋 PLANNED]
+│ - Story 6.8: Redis Live Dashboard/Roster Wiring, Batch Lookup & Docs   │ [✅ DONE]
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -190,14 +190,14 @@
 | **Story 6.5** | Friends Dashboard, Detail & Friend Streak Engine | `FriendStreakService`, `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, `GET_FRIEND_DETAIL` | ✅ Completed |
 | **Story 6.6** | Member Membership Ops (`FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`, `FETCH_PLANS`), E2E Suite & `docs/payloads.md` | `FetchCurrentMembershipService`, `MemberFetchPlansService`, `RequestMembershipService`, `MemberUnifiedGatewayIntegrationTest`, `docs/payloads.md` (`5.1`–`5.16`) | ✅ Completed |
 | **Story 6.7** | Live Attendance Kafka Pipeline, Redis Hash Store & Protected WebSocket Broadcast | `LiveAttendanceEvent`, `LiveAttendanceCacheService`, `LiveAttendanceEventListener`, `WebSocketConfig`, `/ws` HTTP handshake JWT + tenant `SUBSCRIBE` guard | ✅ Completed |
-| **Story 6.8** | Redis-Backed Live Dashboard & Roster Queries, Batch Lookup & API Docs | `AttendanceQueryServiceImpl` Redis+MySQL hybrid, `FetchMembersService` batch `checkedInToday`, `TODO [ATTENDANCE-MODULE]` cleanup, `docs/payloads.md` | 📋 Planned |
+| **Story 6.8** | Redis-Backed Live Dashboard & Roster Queries, Batch Lookup & API Docs | `AttendanceQueryServiceImpl` Redis+MySQL hybrid, `FetchMembersService` batch `checkedInToday`, `TODO [ATTENDANCE-MODULE]` cleanup, `docs/payloads.md` (`5.17`) | ✅ Completed |
 
 ---
 
-## 5. Scope & Target Artifacts for Immediate Next Work: Story 6.8 (Redis Live Dashboards, Batch Lookup & Docs)
+## 5. Scope & Target Artifacts for Immediate Next Work: Phase 7 Kickoff (Trainer / Staff & Remaining Admin Ops)
 
-- **Active Stage:** `Stories 6.1–6.7 Done (323/323 Full Suite Passing); Story 6.8 Ready for Execution`
-- **Working Tree Status:** Local uncommitted changes include the tenant repository projection refactor, Phase 6 planning artifacts (`_bmad-output/planning-artifacts/phase-6-member/`), Stories 6.1–6.6 (`attendance/`, `member/`, `tenantAdmin/` trial plan guards, `SecurityConfig`, repositories, tests), `docs/payloads.md` (`5.1`–`5.16`), and task logs in `antigravity/`.
+- **Active Stage:** `Phase 6 Completed & Verified on GymVerse/dev (Stories 6.1–6.8 Done, 326/326 Full Suite Passing)`
+- **Working Tree Status:** Local uncommitted changes include the tenant repository projection refactor, Phase 6 planning artifacts (`_bmad-output/planning-artifacts/phase-6-member/`), Stories 6.1–6.8 (`attendance/`, `member/`, `messaging/kafka/`, `tenantAdmin/` trial plan guards & batch lookup, `WebSocketConfig`, `SecurityConfig`, `JwtFilter`, repositories, tests), `docs/payloads.md` (`5.1`–`5.17`), and task logs in `antigravity/`.
 - **Next Integration Hooks:**
   - `AttendanceQueryServiceImpl.getTrainerAttendanceSummary()` has `// TODO [TRAINER-MODULE]` ready for Trainer attendance tracking once the Trainer module arrives.
   - Reusable `AttendanceTrackingService` & `AttendanceGeofenceValidations` in `com.company.GymVerse.attendance` are ready for Trainer/Staff check-in reuse without touching `member/` or `friendship`.

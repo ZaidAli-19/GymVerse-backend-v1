@@ -246,9 +246,11 @@ class AttendanceQueryServiceIntegrationTest {
             assertThat(detailsRes.getMemberDetailsResponse().getAttendanceActivity().getCurrentStreak()).isEqualTo(2);
             assertThat(detailsRes.getMemberDetailsResponse().getAttendanceActivity().getDailyAttendance().isCheckedIn()).isTrue();
 
-            // Auto check-out m3 -> live count drops to 2
+            // Auto check-out m3 -> live count drops to 2, while batched checked-in-today still includes all 3 members who visited today
             attendanceTrackingService.autoCheckOut(m3, GYM_LAT + 0.05, GYM_LNG);
             assertThat(attendanceQueryPort.getLiveMemberIds()).containsExactlyInAnyOrder(m1.getId(), m2.getId());
+            assertThat(attendanceQueryPort.getCheckedInTodayMemberIds(List.of(m1.getId(), m2.getId(), m3.getId())))
+                    .containsExactlyInAnyOrder(m1.getId(), m2.getId(), m3.getId());
             assertThat(attendanceTrackingService.fetchAttendanceHistory(m1.getId(), AttendanceHistoryRange.WEEK).getPresent())
                     .isGreaterThanOrEqualTo(1L);
         });

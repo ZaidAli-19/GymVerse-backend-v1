@@ -42,7 +42,6 @@ public final class MemberSpecification {
 
             if (effectiveStatus == MemberFilterStatus.LIVE) {
                 if (liveMemberIds == null || liveMemberIds.isEmpty()) {
-                    // TODO [ATTENDANCE-MODULE]: When live module arrives, supply active checked-in member IDs.
                     predicates.add(cb.disjunction());
                 } else {
                     predicates.add(root.get("id").in(liveMemberIds));

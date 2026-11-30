@@ -8,8 +8,10 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Spring Data JPA repository for Attendance entities.
@@ -41,4 +43,15 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             ORDER BY a.checkInTime DESC
             """)
     List<Attendance> findByStatusWithMemberAndUserOrderByCheckInTimeDesc(@Param("status") AttendanceStatus status);
+
+    @Query("""
+            SELECT DISTINCT a.member.id FROM Attendance a
+            WHERE a.member.id IN :memberIds
+              AND (a.date = :today OR a.status = :presentStatus)
+            """)
+    Set<Long> findCheckedInTodayOrLiveMemberIds(
+            @Param("memberIds") Collection<Long> memberIds,
+            @Param("today") LocalDate today,
+            @Param("presentStatus") AttendanceStatus presentStatus
+    );
 }

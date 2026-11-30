@@ -58,7 +58,6 @@ public class FetchMembersSummaryService implements TenantAdminOperation {
                 MemberSpecification.withFilters(MemberFilterStatus.TRIAL, null, today, Collections.emptyList())
         );
 
-        // TODO [ATTENDANCE-MODULE]: Live member count delegates to AttendanceQueryPort; stub returns 0L.
         LiveAttendanceSummary liveSummary = attendanceQueryPort.getLiveAttendanceSummary(expiringSoonCutoff);
         long liveCount = liveSummary != null ? liveSummary.getLiveMembersCount() : 0L;
 

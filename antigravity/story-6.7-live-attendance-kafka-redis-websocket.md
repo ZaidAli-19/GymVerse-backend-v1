@@ -16,7 +16,7 @@
 ### 2. Minimal Protected WebSocket Configuration
 - Created [`WebSocketConfig.java`](file:///D:/projects/GymVerse-Backend-v2/src/main/java/com/company/GymVerse/config/WebSocketConfig.java) registering `/ws` STOMP endpoint + `/topic` simple broker with **zero `@MessageMapping` controllers**.
 - Updated [`SecurityConfig.java`](file:///D:/projects/GymVerse-Backend-v2/src/main/java/com/company/GymVerse/config/SecurityConfig.java) to require `ROLE_TENANT_ADMIN` or `ROLE_MEMBER` on `/ws/**` (enforcing `TENANT_ACCOUNT` tokens).
-- Updated [`JwtFilter.java`](file:///D:/projects/GymVerse-Backend-v2/src/main/java/com/company/GymVerse/security/jwt/JwtFilter.java) with `?token=` query-parameter fallback strictly on `/ws` / `/ws/**` handshakes for browser WebSocket clients, and added handshake `tenantDbName` capture + `SUBSCRIBE` tenant isolation check in `WebSocketConfig`.
+- Updated [`JwtFilter.java`](file:///D:/projects/GymVerse-Backend-v2/src/main/java/com/company/GymVerse/security/jwt/JwtFilter.java) with `?token=` query-parameter fallback strictly on `/ws` / `/ws/**` handshakes for browser WebSocket clients, keeping `WebSocketConfig` minimal with handshake-only security and zero STOMP frame interceptors.
 - Updated [`application.yaml`](file:///D:/projects/GymVerse-Backend-v2/src/main/resources/application.yaml) and [`application-test.yaml`](file:///D:/projects/GymVerse-Backend-v2/src/test/resources/application-test.yaml) with Kafka topic/producer timeout and Redis prefix config.
 
 ## Verification

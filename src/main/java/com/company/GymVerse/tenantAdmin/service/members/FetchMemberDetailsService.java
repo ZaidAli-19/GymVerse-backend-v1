@@ -65,7 +65,6 @@ public class FetchMemberDetailsService implements TenantAdminOperation {
 
         BigDecimal totalAmountPaid = revenueRepository.sumTotalPaidByMemberId(memberId);
 
-        // TODO [ATTENDANCE-MODULE]: Populate real lifetime visits, streak, and today's check-in elapsed time.
         MemberAttendanceSnapshot attendanceSnapshot = attendanceQueryPort.getMemberAttendanceSnapshot(memberId);
 
         MemberDetailsResponse details = mapper.toMemberDetails(

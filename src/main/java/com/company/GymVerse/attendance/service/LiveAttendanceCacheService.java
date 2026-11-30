@@ -9,8 +9,11 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -96,6 +99,25 @@ public class LiveAttendanceCacheService {
         } catch (Exception ex) {
             log.warn("Failed to read live entries from Redis for tenant={}: {}", tenantDbName, ex.getMessage());
             return Optional.empty();
+        }
+    }
+
+    public void warmUp(final String tenantDbName, final Collection<LiveRosterEntry> entries) {
+        if (tenantDbName == null || tenantDbName.isBlank() || entries == null || entries.isEmpty()) {
+            return;
+        }
+        try {
+            Map<String, String> payload = new LinkedHashMap<>();
+            for (LiveRosterEntry entry : entries) {
+                if (entry != null && entry.getMemberId() != null) {
+                    payload.put(String.valueOf(entry.getMemberId()), objectMapper.writeValueAsString(entry));
+                }
+            }
+            if (!payload.isEmpty()) {
+                redisTemplate.opsForHash().putAll(buildKey(tenantDbName), payload);
+            }
+        } catch (Exception ex) {
+            log.warn("Failed to warm up live entries in Redis for tenant={}: {}", tenantDbName, ex.getMessage());
         }
     }
 

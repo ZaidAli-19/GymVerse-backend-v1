@@ -1,6 +1,5 @@
 package com.company.GymVerse.tenantAdmin.service.members;
 
-import com.company.GymVerse.attendance.dto.MemberAttendanceSnapshot;
 import com.company.GymVerse.attendance.service.AttendanceQueryPort;
 import com.company.GymVerse.models.tenant.Member;
 import com.company.GymVerse.models.tenant.MemberMembership;
@@ -29,6 +28,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Orchestrates paginated, sorted, and JPA Specification-filtered retrieval of gym members.
@@ -67,7 +67,6 @@ public class FetchMembersService implements TenantAdminOperation {
         LocalDate today = LocalDate.now();
         List<Long> liveMemberIds = Collections.emptyList();
         if (statusFilter == MemberFilterStatus.LIVE) {
-            // TODO [ATTENDANCE-MODULE]: Supply active checked-in member IDs from live attendance tracking.
             liveMemberIds = attendanceQueryPort.getLiveMemberIds();
         }
 
@@ -75,13 +74,15 @@ public class FetchMembersService implements TenantAdminOperation {
         Page<Member> memberPage = memberRepository.findAll(spec, pageable);
 
         Map<Long, MemberMembership> primaryMembershipByMemberId = resolvePrimaryMemberships(memberPage.getContent());
+        List<Long> pageMemberIds = memberPage.getContent().stream().map(Member::getId).toList();
+        Set<Long> checkedInTodayIds = pageMemberIds.isEmpty()
+                ? Collections.emptySet()
+                : attendanceQueryPort.getCheckedInTodayMemberIds(pageMemberIds);
 
         List<MemberListItemResponse> items = memberPage.getContent().stream()
                 .map(member -> {
                     MemberMembership primaryMembership = primaryMembershipByMemberId.get(member.getId());
-                    // TODO [ATTENDANCE-MODULE]: Replace per-member stub call with batched today check-in lookup.
-                    MemberAttendanceSnapshot snapshot = attendanceQueryPort.getMemberAttendanceSnapshot(member.getId());
-                    boolean checkedInToday = snapshot != null && snapshot.isCheckedInToday();
+                    boolean checkedInToday = checkedInTodayIds.contains(member.getId());
                     return mapper.toMemberListItem(member, primaryMembership, checkedInToday, today);
                 })
                 .toList();

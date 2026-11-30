@@ -19,8 +19,6 @@ public class AttendanceQueryStubImpl implements AttendanceQueryPort {
 
     @Override
     public LiveAttendanceSummary getLiveAttendanceSummary(final LocalDate expiringSoonCutoff) {
-        // TODO [ATTENDANCE-MODULE]: Query live checked-in attendance records (check_out_time IS NULL)
-        // and cross-reference active, expiring-soon, expired, and trial memberships.
         return LiveAttendanceSummary.builder()
                 .liveMembersCount(0L)
                 .liveExpiringSoonCount(0L)
@@ -32,8 +30,6 @@ public class AttendanceQueryStubImpl implements AttendanceQueryPort {
 
     @Override
     public MemberAttendanceSnapshot getMemberAttendanceSnapshot(final Long memberId) {
-        // TODO [ATTENDANCE-MODULE]: Query attendance history for memberId to compute total visits,
-        // consecutive workout streak, and today's active check-in session & elapsed minutes.
         return MemberAttendanceSnapshot.builder()
                 .totalVisitCount(0L)
                 .currentStreak(0)
@@ -45,7 +41,6 @@ public class AttendanceQueryStubImpl implements AttendanceQueryPort {
 
     @Override
     public TrainerAttendanceSummary getTrainerAttendanceSummary() {
-        // TODO [ATTENDANCE-MODULE]: Query live trainer presence and historical trainer attendance rate.
         return TrainerAttendanceSummary.builder()
                 .activeLiveTrainersCount(0L)
                 .avgAttendanceRate(0.0)
@@ -54,7 +49,6 @@ public class AttendanceQueryStubImpl implements AttendanceQueryPort {
 
     @Override
     public List<Long> getLiveMemberIds() {
-        // TODO [ATTENDANCE-MODULE]: Return member IDs with an open attendance session for today.
         return Collections.emptyList();
     }
 
@@ -64,7 +58,6 @@ public class AttendanceQueryStubImpl implements AttendanceQueryPort {
             final String membershipFilter,
             final Pageable pageable
     ) {
-        // TODO [ATTENDANCE-MODULE]: Query live checked-in members with JPA Specifications + pagination.
         return Page.empty(pageable);
     }
 }

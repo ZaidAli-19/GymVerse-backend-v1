@@ -44,7 +44,7 @@ public class FetchTrainersSummaryService implements TenantAdminOperation {
         long totalTrainersCount = trainerRepository.count();
         long activeTrainersCount = trainerRepository.countByActiveTrue();
 
-        // TODO [ATTENDANCE-MODULE]: Live trainer count and avg attendance rate delegate to AttendanceQueryPort.
+        // TODO [TRAINER-MODULE]: Populate once trainer attendance tracking is implemented.
         TrainerAttendanceSummary attendanceSummary = attendanceQueryPort.getTrainerAttendanceSummary();
         long activeLiveCount = attendanceSummary != null ? attendanceSummary.getActiveLiveTrainersCount() : 0L;
         double avgAttendanceRate = attendanceSummary != null ? attendanceSummary.getAvgAttendanceRate() : 0.0;

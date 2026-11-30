@@ -8,7 +8,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Reusable cross-role attendance query contract.
@@ -56,4 +59,11 @@ public interface AttendanceQueryPort {
      * @return page of live roster entries
      */
     Page<LiveRosterEntry> getLiveRoster(String search, String membershipFilter, Pageable pageable);
+
+    /**
+     * Returns member IDs from {@code memberIds} that have checked in today (or hold an open session).
+     */
+    default Set<Long> getCheckedInTodayMemberIds(final Collection<Long> memberIds) {
+        return Collections.emptySet();
+    }
 }
