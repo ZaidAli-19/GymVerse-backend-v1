@@ -6,6 +6,8 @@ import com.company.GymVerse.exceptions.common.ForbiddenException;
 import com.company.GymVerse.member.request.MemberRequest;
 import com.company.GymVerse.member.request.attendance.FetchAttendanceHistoryRequest;
 import com.company.GymVerse.member.request.attendance.GeoCoordinatesRequest;
+import com.company.GymVerse.member.request.friendship.CustomFriendNameRequest;
+import com.company.GymVerse.member.request.friendship.SearchMemberRequest;
 import com.company.GymVerse.multitanancy.TenantContext;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
@@ -63,5 +65,35 @@ public class MemberValidationsImpl implements MemberValidations {
             throw new BadRequestException("Attendance range is required");
         }
         return payload.getAttendanceRange();
+    }
+
+    @Override
+    public String validateSearchQuery(final SearchMemberRequest payload) {
+        if (payload == null || payload.getQuery() == null || payload.getQuery().isBlank()) {
+            throw new BadRequestException("Search query is required");
+        }
+        return payload.getQuery().trim();
+    }
+
+    @Override
+    public Long validateTargetMemberId(final Long memberId, final String errorMessage) {
+        if (memberId == null) {
+            throw new BadRequestException(errorMessage);
+        }
+        return memberId;
+    }
+
+    @Override
+    public CustomFriendNameRequest validateCustomFriendName(final CustomFriendNameRequest payload) {
+        if (payload == null || payload.getFriendMemberId() == null) {
+            throw new BadRequestException("Friend member id is required");
+        }
+        if (payload.getCustomName() == null || payload.getCustomName().isBlank()) {
+            throw new BadRequestException("Custom name is required");
+        }
+        if (payload.getCustomName().trim().length() > 100) {
+            throw new BadRequestException("Custom name must not exceed 100 characters");
+        }
+        return payload;
     }
 }

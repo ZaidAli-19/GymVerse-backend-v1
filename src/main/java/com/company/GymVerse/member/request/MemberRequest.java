@@ -3,6 +3,9 @@ package com.company.GymVerse.member.request;
 import com.company.GymVerse.member.request.attendance.FetchAttendanceHistoryRequest;
 import com.company.GymVerse.member.request.attendance.GeoCoordinatesRequest;
 import com.company.GymVerse.member.request.enums.MemberRequestType;
+import com.company.GymVerse.member.request.friendship.CustomFriendNameRequest;
+import com.company.GymVerse.member.request.friendship.FriendTargetRequest;
+import com.company.GymVerse.member.request.friendship.SearchMemberRequest;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,4 +35,22 @@ public class MemberRequest {
 
     @JsonAlias({"fetchAttendanceHistory", "attendanceHistory", "fetchAttendanceHistoryRequest"})
     private FetchAttendanceHistoryRequest fetchAttendanceHistoryRequest;
+
+    @JsonAlias({"searchMember", "searchMemberRequest"})
+    private SearchMemberRequest searchMemberRequest;
+
+    @JsonAlias({"sendFriend", "sendFriendRequest"})
+    private FriendTargetRequest sendFriendRequest;
+
+    @JsonAlias({"acceptFriend", "acceptFriendRequest"})
+    private FriendTargetRequest acceptFriendRequest;
+
+    @JsonAlias({"rejectFriend", "rejectFriendRequest"})
+    private FriendTargetRequest rejectFriendRequest;
+
+    @JsonAlias({"removeFriend", "removedFriendRequest", "removeFriendRequest"})
+    private FriendTargetRequest removeFriendRequest;
+
+    @JsonAlias({"addCustomName", "customNameRequest", "addCustomNameRequest"})
+    private CustomFriendNameRequest addCustomNameRequest;
 }

@@ -3,6 +3,7 @@ package com.company.GymVerse.member.response;
 import com.company.GymVerse.attendance.dto.AttendanceHistoryData;
 import com.company.GymVerse.member.response.attendance.CheckInResponse;
 import com.company.GymVerse.member.response.attendance.CheckOutResponse;
+import com.company.GymVerse.member.response.friendship.SearchMembersResponse;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -32,4 +33,5 @@ public class MemberResponse {
     private CheckInResponse checkInResponse;
     private CheckOutResponse checkOutResponse;
     private AttendanceHistoryData attendanceHistoryResponse;
+    private SearchMembersResponse searchMembersResponse;
 }

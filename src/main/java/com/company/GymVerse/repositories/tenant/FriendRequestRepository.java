@@ -18,5 +18,7 @@ public interface FriendRequestRepository extends JpaRepository<FriendRequest, Lo
 
     List<FriendRequest> findByReceiverMemberIdAndStatus(Long receiverId, FriendRequestStatus status);
 
+    List<FriendRequest> findBySenderMemberIdAndStatus(Long senderId, FriendRequestStatus status);
+
     Optional<FriendRequest> findBySenderMemberIdAndReceiverMemberIdAndStatus(Long senderId, Long receiverId, FriendRequestStatus status);
 }

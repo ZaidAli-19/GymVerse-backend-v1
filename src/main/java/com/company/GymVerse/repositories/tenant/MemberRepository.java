@@ -26,6 +26,13 @@ public interface MemberRepository extends JpaRepository<Member, Long>, JpaSpecif
 
     boolean existsByGymId(String gymId);
 
+    List<Member> findTop10ByUserFirstNameContainingIgnoreCaseOrUserLastNameContainingIgnoreCase(
+            String firstName,
+            String lastName
+    );
+
+    List<Member> findByIdIn(Collection<Long> ids);
+
     @Query("""
             SELECT m.trainer.id AS trainerUserId, COUNT(m) AS assignedCount
             FROM Member m
