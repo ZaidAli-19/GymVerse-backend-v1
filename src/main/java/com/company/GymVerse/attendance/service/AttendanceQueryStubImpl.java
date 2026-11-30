@@ -6,18 +6,15 @@ import com.company.GymVerse.attendance.dto.MemberAttendanceSnapshot;
 import com.company.GymVerse.attendance.dto.TrainerAttendanceSummary;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Temporary stub implementation of {@link AttendanceQueryPort}.
- * Returns safe zero/empty values until the reusable geofence Attendance & Live Traffic module
- * is implemented alongside the Tenant Member module.
+ * Fallback/unit-test stub implementation of {@link AttendanceQueryPort}.
+ * Production wiring uses {@link AttendanceQueryServiceImpl}.
  */
-@Service
 public class AttendanceQueryStubImpl implements AttendanceQueryPort {
 
     @Override

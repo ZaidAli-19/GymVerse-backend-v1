@@ -11,12 +11,12 @@
 | **Project Name** | `GymVerse-Backend-v2` |
 | **Repository Root** | `D:\projects\GymVerse-Backend-v2` |
 | **Current Git Branch** | `GymVerse/dev` |
-| **Latest Git Commit** | `dc71223` (`story 5.7 completed`, clean working tree) |
-| **Current Project Phase** | **Phase 5: In-Gym Tenant Administration Module [✅ 100% COMPLETED]** |
-| **Current Phase Stage** | **Phase 5 Completed & Committed (Stories 5.1 – 5.7 Verified)** |
-| **Last Completed Story** | **Story 5.7: Admin Dashboard, Live Roster Gateway & API Payloads Documentation** |
-| **Immediate Next Phase / Story** | **Phase 6: Tenant Member & Reusable Geofence Attendance / Live Traffic Module** *(awaiting planning/kickoff)* |
-| **Test Suite Health** | **Phase 5 `tenantAdmin` Unit & MySQL Integration Verification: 50/50 Passing (0 Failures, 0 Errors)** |
+| **Latest Git Commit** | `dc71223` (`story 5.7 completed`, local uncommitted refactor + Story 6.1) |
+| **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [🔄 IN PROGRESS]** |
+| **Current Phase Stage** | **Story 6.1 Completed (Reusable `/attendance` Engine & Live Query Port Verified)** |
+| **Last Completed Story** | **Story 6.1: Reusable Attendance Engine (`com.company.GymVerse.attendance`), Geofencing & Live Query Port** |
+| **Immediate Next Phase / Story** | **Story 6.2: Member Module Gateway Core (`/api/member`), Security & Member Context Infrastructure** |
+| **Test Suite Health** | **Phase 6 Story 6.1 + Phase 5 `tenantAdmin` Verification: 55/55 Passing (0 Failures, 0 Errors)** |
 | **Protected Code Status** | All 8 classes in `com.company.GymVerse.multitanancy` remain 100% byte-for-byte untouched |
 
 ---
@@ -167,15 +167,24 @@
 | **Story 5.6** | Finance Analytics Suite & Expense Ledger | `service/finance/`, `ExpenseSpecification`, `FETCH_FINANCE_OVERVIEW`, `FETCH_EXPENSE_TRANSACTIONS`, `CREATE_EXPENSE`, `docs/payloads.md` | ✅ Completed |
 | **Story 5.7** | Admin Dashboard, Live Roster Gateway & API Docs | `service/dashboard/`, `service/liveRoster/`, `FETCH_ADMIN_DASHBOARD`, `FETCH_LIVE_ROSTER`, `docs/payloads.md` (`4.1`–`4.19`) | ✅ Completed |
 
+### 4.4 Phase 6 Story Status (Member Module & Reusable Attendance)
+| Story ID | Description | Core Artifacts | Status |
+| :--- | :--- | :--- | :--- |
+| **Story 6.1** | Reusable Attendance Engine, Geofencing & Live Query Port | `AttendanceTrackingServiceImpl`, `AttendanceQueryServiceImpl`, `AttendanceGeofenceValidationsImpl`, `AttendanceHistoryCalculator`, `AttendanceRepository` | ✅ Completed |
+| **Story 6.2** | Member Module Gateway Core (`/api/member`), Security & Context | `MemberController`, `MemberFactory`, `MemberContextHelper`, `MemberValidations`, `SecurityConfig` | ⏳ Pending |
+| **Story 6.3** | Member Attendance Gateway Operations | `member/service/attendance/*`, `FriendStreakHook` | ⏳ Pending |
+| **Story 6.4** | Friendship Lifecycle: Search, Requests & Nicknames | `member/service/friendship/*`, `MemberRepository`, `FriendRequestRepository`, `CustomFriendRepository` | ⏳ Pending |
+| **Story 6.5** | Friends Dashboard, Detail & Friend Streak Engine | `FriendStreakService`, `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, `GET_FRIEND_DETAIL` | ⏳ Pending |
+| **Story 6.6** | Member Membership Ops, E2E Suite & `docs/payloads.md` | `FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`, `docs/payloads.md` Section 5 | ⏳ Pending |
+
 ---
 
-## 5. Scope & Target Artifacts for Immediate Next Work: Phase 6 Kickoff (Tenant Member & Live Attendance Module)
+## 5. Scope & Target Artifacts for Immediate Next Work: Story 6.2 (Member Module Gateway Core)
 
-- **Active Stage:** `Phase 5 Completed & Committed on GymVerse/dev @ dc71223 (100% of Stories 5.1–5.7 Done & Verified)`
-- **Working Tree Status:** Local uncommitted refactor replacing the 6 `Object[]` tenant repository aggregation queries with flat, domain-organized Spring Data interface projections (`repositories/tenant/projection/{finance,membership,trainer}/`), verified via `50/50` `tenantAdmin` unit & MySQL integration tests (see `antigravity/tenant-repository-projections-refactor.md`).
-- **Next Integration Hooks (`// TODO [ATTENDANCE-MODULE]`):**
-  - Replace `AttendanceQueryStubImpl` with the real geofence Attendance & Live Traffic implementation of [`AttendanceQueryPort.java`](file:///D:/projects/GymVerse-Backend-v2/src/main/java/com/company/GymVerse/attendance/service/AttendanceQueryPort.java).
-  - Plugs directly into `FETCH_ADMIN_DASHBOARD`, `FETCH_LIVE_ROSTER`, `FETCH_MEMBERS_SUMMARY`, `FETCH_MEMBERS`, `FETCH_MEMBER_DETAILS`, and `FETCH_TRAINERS_SUMMARY` without modifying any Tenant Admin controller or service contract.
+- **Active Stage:** `Phase 6 In Progress on GymVerse/dev — Story 6.1 Completed & Verified (55/55 Passing)`
+- **Working Tree Status:** Local uncommitted changes include the tenant projection refactor (`repositories/tenant/projection/`), Phase 6 planning artifacts (`_bmad-output/planning-artifacts/phase-6-member/`), and Story 6.1 (`com.company.GymVerse.attendance` engine + `AttendanceQueryServiceImpl` + tests).
+- **Next Target (`story-6.2-member-gateway-core-and-security.md`):**
+  - Build `/api/member` gateway (`MemberController`, `MemberFactory`, `MemberOperation`, `MemberRequestType` covering all 15 legacy operations with `@JsonAlias("FECTH_CURRENT_MEMBERSHIP")`, `MemberRequest`/`MemberResponse`, `MemberContextHelper` resolving `centralUserId -> TenantUser -> Member`, `MemberValidations` enforcing `TENANT_ACCOUNT` + `ROLE_MEMBER`, `MemberMapper`, and `SecurityConfig`).
 - **Verification Environment Tip:** Running `SpringBootTest` suites on Java 23 inside the sandbox uses `-DargLine="-javaagent:C:\Users\ASUS\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.19\byte-buddy-agent-1.14.19.jar"` to avoid dynamic agent self-attach hangs.
 - **Invariants:**
   - Multi-tenancy core untouched (8 protected classes); no autonomous git commit/push (`RULES.md` Rule 1).
