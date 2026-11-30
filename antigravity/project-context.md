@@ -13,10 +13,10 @@
 | **Current Git Branch** | `GymVerse/dev` |
 | **Latest Git Commit** | `dc71223` (`story 5.7 completed`, local uncommitted refactor + Story 6.1) |
 | **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [🔄 IN PROGRESS]** |
-| **Current Phase Stage** | **Story 6.2 Completed (/api/member Gateway Core & Security Verified)** |
-| **Last Completed Story** | **Story 6.2: Member Module Gateway Core (`/api/member`), Security & Member Context Infrastructure** |
-| **Immediate Next Phase / Story** | **Story 6.3: Member Attendance Gateway Operations (`CHECK_IN`, `CHECK_OUT`, `AUTO_CHECK_OUT`, `FETCH_ATTENDANCE_HISTORY`)** |
-| **Test Suite Health** | **Story 6.2 + Security/TenantAdmin Gateway Verification: 29/29 Passing (Story 6.1 + `tenantAdmin`: 55/55 Passing)** |
+| **Current Phase Stage** | **Story 6.3 Completed (Member Attendance Gateway Operations Verified)** |
+| **Last Completed Story** | **Story 6.3: Member Attendance Gateway Operations (`CHECK_IN`, `CHECK_OUT`, `AUTO_CHECK_OUT`, `FETCH_ATTENDANCE_HISTORY`)** |
+| **Immediate Next Phase / Story** | **Story 6.4: Friendship Lifecycle: Member Search, Friend Requests & Custom Nicknames** |
+| **Test Suite Health** | **Story 6.3 (`attendance` + `member`) Verification: 17/17 Passing (Story 6.1 + `tenantAdmin`: 55/55 Passing)** |
 | **Protected Code Status** | All 8 classes in `com.company.GymVerse.multitanancy` remain 100% byte-for-byte untouched |
 
 ---
@@ -172,19 +172,19 @@
 | :--- | :--- | :--- | :--- |
 | **Story 6.1** | Reusable Attendance Engine, Geofencing & Live Query Port | `AttendanceTrackingServiceImpl`, `AttendanceQueryServiceImpl`, `AttendanceGeofenceValidationsImpl`, `AttendanceHistoryCalculator`, `AttendanceRepository` | ✅ Completed |
 | **Story 6.2** | Member Module Gateway Core (`/api/member`), Security & Context | `MemberController`, `MemberFactory`, `MemberContextHelper`, `MemberValidations`, `SecurityConfig` | ✅ Completed |
-| **Story 6.3** | Member Attendance Gateway Operations | `member/service/attendance/*`, `FriendStreakHook` | ⏳ Pending |
+| **Story 6.3** | Member Attendance Gateway Operations | `member/service/attendance/*`, `FriendStreakHook` | ✅ Completed |
 | **Story 6.4** | Friendship Lifecycle: Search, Requests & Nicknames | `member/service/friendship/*`, `MemberRepository`, `FriendRequestRepository`, `CustomFriendRepository` | ⏳ Pending |
 | **Story 6.5** | Friends Dashboard, Detail & Friend Streak Engine | `FriendStreakService`, `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, `GET_FRIEND_DETAIL` | ⏳ Pending |
 | **Story 6.6** | Member Membership Ops, E2E Suite & `docs/payloads.md` | `FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`, `docs/payloads.md` Section 5 | ⏳ Pending |
 
 ---
 
-## 5. Scope & Target Artifacts for Immediate Next Work: Story 6.3 (Member Attendance Gateway Operations)
+## 5. Scope & Target Artifacts for Immediate Next Work: Story 6.4 (Friendship Lifecycle)
 
-- **Active Stage:** `Phase 6 In Progress on GymVerse/dev — Stories 6.1 & 6.2 Completed & Verified`
-- **Working Tree Status:** Local uncommitted changes include the tenant projection refactor (`repositories/tenant/projection/`), Phase 6 planning artifacts (`_bmad-output/planning-artifacts/phase-6-member/`), Story 6.1 (`com.company.GymVerse.attendance`), and Story 6.2 (`com.company.GymVerse.member` gateway core + `SecurityConfig`).
-- **Next Target (`story-6.3-member-attendance-operations.md`):**
-  - Implement thin `member/service/attendance/*` gateway operations (`CHECK_IN`, `CHECK_OUT`, `AUTO_CHECK_OUT`, `FETCH_ATTENDANCE_HISTORY`) delegating to `AttendanceTrackingService` in `/attendance` plus `FriendStreakHook` (`NoOpFriendStreakHook` until Story 6.5).
+- **Active Stage:** `Phase 6 In Progress on GymVerse/dev — Stories 6.1, 6.2 & 6.3 Completed & Verified`
+- **Working Tree Status:** Local uncommitted changes include the tenant projection refactor, Phase 6 planning artifacts, Story 6.1 (`attendance`), Story 6.2 (`member` gateway core + `SecurityConfig`), and Story 6.3 (`member/service/attendance/*`).
+- **Next Target (`story-6.4-friendship-search-requests-and-nicknames.md`):**
+  - Implement `SEARCH_MEMBER`, `SEND_FRIEND_REQUEST`, `ACCEPT_FRIEND_REQUEST`, `REJECT_FRIEND_REQUEST`, `REMOVED_FRIEND`, and `ADD_CUSTOM_NAME` in `member/service/friendship/*`, aligned with v2 `Member` entity associations and `uq_fr_sender_receiver` safety.
 - **Verification Environment Tip:** Running `SpringBootTest` suites on Java 23 inside the sandbox uses `-DargLine="-javaagent:C:\Users\ASUS\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.19\byte-buddy-agent-1.14.19.jar"` to avoid dynamic agent self-attach hangs.
 - **Invariants:**
   - Multi-tenancy core untouched (8 protected classes); no autonomous git commit/push (`RULES.md` Rule 1).

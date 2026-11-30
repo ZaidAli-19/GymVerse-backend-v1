@@ -1,8 +1,11 @@
 package com.company.GymVerse.member.validations;
 
+import com.company.GymVerse.attendance.enums.AttendanceHistoryRange;
 import com.company.GymVerse.exceptions.common.BadRequestException;
 import com.company.GymVerse.exceptions.common.ForbiddenException;
 import com.company.GymVerse.member.request.MemberRequest;
+import com.company.GymVerse.member.request.attendance.FetchAttendanceHistoryRequest;
+import com.company.GymVerse.member.request.attendance.GeoCoordinatesRequest;
 import com.company.GymVerse.multitanancy.TenantContext;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
@@ -44,5 +47,21 @@ public class MemberValidationsImpl implements MemberValidations {
         if (request == null || request.getMemberRequestType() == null) {
             throw new BadRequestException("memberRequestType must not be null");
         }
+    }
+
+    @Override
+    public GeoCoordinatesRequest validateCoordinatesRequest(final GeoCoordinatesRequest payload) {
+        if (payload == null || payload.getLatitude() == null || payload.getLongitude() == null) {
+            throw new BadRequestException("Coordinates must not be null");
+        }
+        return payload;
+    }
+
+    @Override
+    public AttendanceHistoryRange validateFetchAttendanceHistory(final FetchAttendanceHistoryRequest payload) {
+        if (payload == null || payload.getAttendanceRange() == null) {
+            throw new BadRequestException("Attendance range is required");
+        }
+        return payload.getAttendanceRange();
     }
 }
