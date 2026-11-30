@@ -83,8 +83,9 @@ class WebSocketHandshakeSecurityIntegrationTest {
     @DisplayName("STOMP client authenticates via /ws?token= handshake and receives live attendance broadcast")
     void liveStompSubscriptionReceivesBroadcast() throws Exception {
         String tenantDb = "gym_db_ws_live";
+        String gymCode = "LIVE-20";
         String tenantToken = jwtUtil.generateTenantAccessToken(TenantTokenClaims.builder()
-                .userId(20L).email("admin@live.com").tenantId(20L).gymCode("LIVE-20")
+                .userId(20L).email("admin@live.com").tenantId(20L).gymCode(gymCode)
                 .tenantDbName(tenantDb).role(TenantRole.TENANT_ADMIN).adminAuthority(AdminAuthority.PRIMARY).build());
 
         WebSocketStompClient stompClient = new WebSocketStompClient(new StandardWebSocketClient());
@@ -98,7 +99,7 @@ class WebSocketHandshakeSecurityIntegrationTest {
                 .get(5, TimeUnit.SECONDS);
 
         try {
-            session.subscribe("/topic/live-attendance/" + tenantDb, new StompFrameHandler() {
+            session.subscribe("/topic/live-attendance/" + gymCode, new StompFrameHandler() {
                 @Override
                 public Type getPayloadType(final StompHeaders headers) {
                     return LiveAttendanceBroadcast.class;
@@ -116,6 +117,7 @@ class WebSocketHandshakeSecurityIntegrationTest {
             Thread.sleep(150);
             liveAttendanceEventListener.consumeLiveAttendanceEvent(LiveAttendanceEvent.builder()
                     .tenantDbName(tenantDb)
+                    .gymCode(gymCode)
                     .eventType(LiveAttendanceEvent.EventType.CHECK_IN)
                     .memberId(77L)
                     .gymId("MEM-077")
@@ -125,7 +127,7 @@ class WebSocketHandshakeSecurityIntegrationTest {
 
             LiveAttendanceBroadcast message = received.poll(5, TimeUnit.SECONDS);
             assertThat(message).isNotNull();
-            assertThat(message.getTenantDbName()).isEqualTo(tenantDb);
+            assertThat(message.getGymCode()).isEqualTo(gymCode);
             assertThat(message.getEventType()).isEqualTo(LiveAttendanceEvent.EventType.CHECK_IN);
             assertThat(message.getMember().getFullName()).isEqualTo("John Connor");
         } finally {

@@ -28,8 +28,11 @@ public class LiveAttendanceTransactionalRelay {
         if (event == null || event.getTenantDbName() == null || event.getTenantDbName().isBlank()) {
             return;
         }
+        String partitionKey = (event.getGymCode() != null && !event.getGymCode().isBlank())
+                ? event.getGymCode()
+                : event.getTenantDbName();
         try {
-            kafkaTemplate.send(liveAttendanceTopic, event.getTenantDbName(), event)
+            kafkaTemplate.send(liveAttendanceTopic, partitionKey, event)
                     .whenComplete((result, ex) -> {
                         if (ex != null) {
                             log.warn("Failed to publish LiveAttendanceEvent to Kafka topic={} tenant={} memberId={}: {}",

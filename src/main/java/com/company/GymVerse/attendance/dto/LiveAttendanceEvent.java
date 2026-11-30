@@ -29,6 +29,7 @@ public class LiveAttendanceEvent implements Serializable {
     }
 
     private String tenantDbName;
+    private String gymCode;
     private EventType eventType;
     private Long memberId;
     private String gymId;

@@ -11,11 +11,11 @@
 | **Project Name** | `GymVerse-Backend-v2` |
 | **Repository Root** | `D:\projects\GymVerse-Backend-v2` |
 | **Current Git Branch** | `GymVerse/dev` |
-| **Latest Git Commit** | `dc71223` (`story 5.7 completed`, local uncommitted refactor + Story 6.1) |
+| **Latest Git Commit** | `5b91d1b` (`6.8`), plus local uncommitted `gymCode` WebSocket routing & docs updates |
 | **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [✅ 100% COMPLETED]** |
-| **Current Phase Stage** | **Phase 6 Completed (Stories 6.1–6.8 Verified; Ready for Review & Commit)** |
+| **Current Phase Stage** | **Phase 6 Completed (Stories 6.1–6.8 + Free-Trial Guards + `FETCH_PLANS` + `/topic/live-attendance/{gymCode}`); Next Up: Admin Membership Request Review Planning** |
 | **Last Completed Story** | **Story 6.8: Redis-Backed Live Dashboard & Roster Queries, Batch Lookup & API Docs (`5.17`)** |
-| **Immediate Next Phase / Story** | **Phase 7: Trainer / Staff Module & Remaining Admin Operations** *(awaiting planning/kickoff)* |
+| **Immediate Next Phase / Story** | **Tenant Admin `MembershipRequest` Review Suite (`FETCH_MEMBERSHIP_REQUESTS`, `APPROVE_MEMBERSHIP_REQUEST`, `REJECT_MEMBERSHIP_REQUEST`) -> then Phase 7 (`TRAINER-MODULE`)** |
 | **Test Suite Health** | **Full Repository Suite (Phases 1–6): 326/326 Passing (0 Failures, 0 Errors, 0 Skipped)** |
 | **Protected Code Status** | All 8 classes in `com.company.GymVerse.multitanancy` remain 100% byte-for-byte untouched |
 
@@ -189,17 +189,27 @@
 | **Story 6.4** | Friendship Lifecycle: Search, Requests & Nicknames | `member/service/friendship/*`, `MemberRepository`, `FriendRequestRepository`, `CustomFriendRepository` | ✅ Completed |
 | **Story 6.5** | Friends Dashboard, Detail & Friend Streak Engine | `FriendStreakService`, `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, `GET_FRIEND_DETAIL` | ✅ Completed |
 | **Story 6.6** | Member Membership Ops (`FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`, `FETCH_PLANS`), E2E Suite & `docs/payloads.md` | `FetchCurrentMembershipService`, `MemberFetchPlansService`, `RequestMembershipService`, `MemberUnifiedGatewayIntegrationTest`, `docs/payloads.md` (`5.1`–`5.16`) | ✅ Completed |
-| **Story 6.7** | Live Attendance Kafka Pipeline, Redis Hash Store & Protected WebSocket Broadcast | `LiveAttendanceEvent`, `LiveAttendanceCacheService`, `LiveAttendanceEventListener`, `WebSocketConfig`, `/ws` HTTP handshake JWT + tenant `SUBSCRIBE` guard | ✅ Completed |
+| **Story 6.7** | Live Attendance Kafka Pipeline, Redis Hash Store & Protected WebSocket Broadcast | `LiveAttendanceEvent`, `LiveAttendanceCacheService`, `LiveAttendanceEventListener`, minimal `WebSocketConfig` (`/ws` handshake-only `TENANT_ACCOUNT` JWT, `/topic/live-attendance/{gymCode}`) | ✅ Completed |
 | **Story 6.8** | Redis-Backed Live Dashboard & Roster Queries, Batch Lookup & API Docs | `AttendanceQueryServiceImpl` Redis+MySQL hybrid, `FetchMembersService` batch `checkedInToday`, `TODO [ATTENDANCE-MODULE]` cleanup, `docs/payloads.md` (`5.17`) | ✅ Completed |
 
 ---
 
-## 5. Scope & Target Artifacts for Immediate Next Work: Phase 7 Kickoff (Trainer / Staff & Remaining Admin Ops)
+## 5. Scope & Target Artifacts for Immediate Next Work: Admin Membership Request Review & Phase 7 Kickoff
 
-- **Active Stage:** `Phase 6 Completed & Verified on GymVerse/dev (Stories 6.1–6.8 Done, 326/326 Full Suite Passing)`
-- **Working Tree Status:** Local uncommitted changes include the tenant repository projection refactor, Phase 6 planning artifacts (`_bmad-output/planning-artifacts/phase-6-member/`), Stories 6.1–6.8 (`attendance/`, `member/`, `messaging/kafka/`, `tenantAdmin/` trial plan guards & batch lookup, `WebSocketConfig`, `SecurityConfig`, `JwtFilter`, repositories, tests), `docs/payloads.md` (`5.1`–`5.17`), and task logs in `antigravity/`.
-- **Next Integration Hooks:**
-  - `AttendanceQueryServiceImpl.getTrainerAttendanceSummary()` has `// TODO [TRAINER-MODULE]` ready for Trainer attendance tracking once the Trainer module arrives.
+- **Active Stage:** `Phase 6 Completed & Verified on GymVerse/dev (Commit 5b91d1b + local gymCode WS routing refactor, 326/326 Full Suite Passing)`
+- **Working Tree Status:** Uncommitted local changes update WebSocket forwarding to `/topic/live-attendance/{gymCode}` (`LiveAttendanceEvent`, `LiveAttendanceBroadcast`, `AttendanceTrackingServiceImpl`, `LiveAttendanceTransactionalRelay`, `LiveAttendanceEventListener`, `LiveAttendancePipelineTest`, `WebSocketHandshakeSecurityIntegrationTest`, `docs/payloads.md`, `antigravity/story-6.7-live-attendance-kafka-redis-websocket.md`).
+- **Immediate Planned Next Feature (`tenantAdmin` Membership Request Review Workflow):**
+  - Members already submit `MembershipRequest(status = PENDING)` via `REQUEST_MEMBERSHIP` (`5.15`) after browsing active non-trial plans via `FETCH_PLANS` (`5.16`).
+  - Pending `POST /api/tenant-admin` operations to plan/implement next:
+    1. `FETCH_MEMBERSHIP_REQUESTS` — paginated, sorted, filtered (`ALL` / `PENDING` / `APPROVED` / `REJECTED`, `search`).
+    2. `APPROVE_MEMBERSHIP_REQUEST` — admin verifies payment (`paymentStatus`: `PAID` | `PARTIALLY_PAID`, `paidAmount`, `paymentMode`: `CASH` | `ONLINE`, `transactionReference`) + acceptance `adminNotes`; updates `MembershipRequest` -> `APPROVED`, deactivates prior active `MemberMembership`, creates new active `MemberMembership` + `Revenue` (`RENEWAL` / `NEW_MEMBERSHIP`), and upgrades `MemberType.TRIAL` -> `MemberType.REGULAR` (clearing `trialEndDate`).
+    3. `REJECT_MEMBERSHIP_REQUEST` — updates `PENDING` request -> `REJECTED` with `adminNotes` + audit metadata.
+  - **Open Design Questions to Confirm on Resume:**
+    1. Should acceptance `adminNotes` be strictly required (`non-blank`) or optional on approval/rejection?
+    2. On approval of an active member's upgrade/renewal, should the new plan start `today` (deactivating remaining days of old plan) or stack onto unexpired days?
+    3. Should `member` also get `FETCH_MY_MEMBERSHIP_REQUESTS` on `/api/member`?
+- **Subsequent Phase 7 Integration Hooks (`TRAINER-MODULE`):**
+  - `AttendanceQueryServiceImpl.getTrainerAttendanceSummary()` and `FetchTrainersSummaryService` retain `// TODO [TRAINER-MODULE]` ready for Trainer attendance tracking.
   - Reusable `AttendanceTrackingService` & `AttendanceGeofenceValidations` in `com.company.GymVerse.attendance` are ready for Trainer/Staff check-in reuse without touching `member/` or `friendship`.
 - **Verification Environment Tip:** Running `SpringBootTest` suites on Java 23 inside the sandbox uses `-DargLine="-javaagent:C:\Users\ASUS\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.19\byte-buddy-agent-1.14.19.jar"` to avoid dynamic agent self-attach hangs.
 - **Invariants:**

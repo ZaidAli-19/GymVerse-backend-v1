@@ -4127,17 +4127,17 @@ curl -X POST "http://localhost:8080/api/member" \
 
 1. **Feature / Module:** Reusable Live Attendance Pipeline (`attendance` + `messaging/kafka` + `WebSocketConfig`)
 2. **Protocol / Transport:** STOMP over Native WebSocket (`ws://localhost:8081/ws`)
-3. **STOMP Subscribe Destination:** `/topic/live-attendance/{tenantDbName}`
+3. **STOMP Subscribe Destination:** `/topic/live-attendance/{gymCode}`
 4. **Purpose:** Server-to-client push broadcast delivering real-time live gym count and check-in/check-out member updates whenever a member triggers `CHECK_IN`, `CHECK_OUT`, or `AUTO_CHECK_OUT` (via Kafka `attendance-events` -> Redis Hash `gymverse:live:attendance:{tenantDbName}` -> `SimpMessagingTemplate`).
 5. **Authentication & Authorization:** Protected at the **HTTP handshake** (`/ws` / `/ws/**`) demanding a valid `TENANT_ACCOUNT` access JWT (`ROLE_TENANT_ADMIN` or `ROLE_MEMBER`) passed via `Authorization: Bearer <TENANT_JWT>` header **or** query param `/ws?token=<TENANT_JWT>` (for browsers). STOMP frames themselves carry no extra auth overhead.
 6. **Connection Headers / Query Param:** `Authorization: Bearer <TENANT_JWT>` or `ws://localhost:8081/ws?token=<TENANT_JWT>`
 7. **Inbound Client Messages:** None (one-way server broadcast; zero `@MessageMapping` endpoints).
 8. **Query Parameters:** `token=<TENANT_JWT>` (optional fallback for browser `WebSocket` clients when `Authorization` header cannot be attached to the HTTP handshake).
-9. **Request Payload:** N/A (`SUBSCRIBE` to `/topic/live-attendance/{tenantDbName}`).
+9. **Request Payload:** N/A (`SUBSCRIBE` to `/topic/live-attendance/{gymCode}`).
 10. **Server Broadcast Payload (`LiveAttendanceBroadcast` JSON):**
     ```json
     {
-      "tenantDbName": "gymverse_tenant_iron_paradise_1",
+      "gymCode": "IRON-01",
       "eventType": "CHECK_IN",
       "liveCount": 14,
       "member": {
@@ -4161,8 +4161,8 @@ curl -X POST "http://localhost:8080/api/member" \
 const client = new Client({
   brokerURL: `ws://localhost:8081/ws?token=${encodeURIComponent(tenantJwt)}`,
   onConnect: () => {
-    client.subscribe(`/topic/live-attendance/${tenantDbName}`, (frame) => {
-      const update = JSON.parse(frame.body); // { liveCount, eventType, member, timestamp }
+    client.subscribe(`/topic/live-attendance/${gymCode}`, (frame) => {
+      const update = JSON.parse(frame.body); // { gymCode, liveCount, eventType, member, timestamp }
     });
   }
 });

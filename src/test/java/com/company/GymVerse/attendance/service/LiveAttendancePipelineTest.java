@@ -7,12 +7,14 @@ import com.company.GymVerse.attendance.listener.LiveAttendanceTransactionalRelay
 import com.company.GymVerse.attendance.util.AttendanceHistoryCalculator;
 import com.company.GymVerse.attendance.validations.AttendanceGeofenceValidationsImpl;
 import com.company.GymVerse.messaging.kafka.listeners.LiveAttendanceEventListener;
+import com.company.GymVerse.models.central.GymTenant;
 import com.company.GymVerse.models.tenant.Attendance;
 import com.company.GymVerse.models.tenant.GymConfig;
 import com.company.GymVerse.models.tenant.Member;
 import com.company.GymVerse.models.tenant.TenantUser;
 import com.company.GymVerse.models.tenant.enums.AttendanceStatus;
 import com.company.GymVerse.multitanancy.TenantContext;
+import com.company.GymVerse.repositories.central.GymTenantRepository;
 import com.company.GymVerse.repositories.tenant.AttendanceRepository;
 import com.company.GymVerse.repositories.tenant.GymConfigRepository;
 import com.company.GymVerse.util.GeoUtil;
@@ -56,6 +58,7 @@ import static org.mockito.Mockito.when;
 class LiveAttendancePipelineTest {
 
     private static final String TENANT_DB = "gym_db_live_test";
+    private static final String GYM_CODE = "GOLD-01";
     private static final double GYM_LAT = 19.0760;
     private static final double GYM_LNG = 72.8777;
 
@@ -118,11 +121,17 @@ class LiveAttendancePipelineTest {
             }
         };
 
+        GymTenantRepository gymTenantRepository = mock(GymTenantRepository.class);
+        when(gymTenantRepository.findByDbName(TENANT_DB)).thenReturn(Optional.of(
+                GymTenant.builder().id(1L).gymCode(GYM_CODE).dbName(TENANT_DB).build()));
+
         trackingService = new AttendanceTrackingServiceImpl(
                 attendanceRepo,
                 new AttendanceGeofenceValidationsImpl(gymConfigRepo, attendanceRepo, new GeoUtil()),
                 new AttendanceHistoryCalculator(),
-                publisher
+                publisher,
+                null,
+                gymTenantRepository
         );
 
         kafkaTemplate = mock(KafkaTemplate.class);
@@ -178,12 +187,13 @@ class LiveAttendancePipelineTest {
         LiveAttendanceEvent checkInEvent = publishedEvents.get(0);
         assertThat(checkInEvent.getEventType()).isEqualTo(LiveAttendanceEvent.EventType.CHECK_IN);
         assertThat(checkInEvent.getTenantDbName()).isEqualTo(TENANT_DB);
+        assertThat(checkInEvent.getGymCode()).isEqualTo(GYM_CODE);
 
-        // 2. Relay sends to Kafka keyed by tenantDbName
+        // 2. Relay sends to Kafka keyed by gymCode
         relay.onLiveAttendanceEvent(checkInEvent);
-        verify(kafkaTemplate).send("attendance-events", TENANT_DB, checkInEvent);
+        verify(kafkaTemplate).send("attendance-events", GYM_CODE, checkInEvent);
 
-        // 3. Listener updates Redis Hash and broadcasts count = 1
+        // 3. Listener updates Redis Hash and broadcasts count = 1 to /topic/live-attendance/{gymCode}
         eventListener.consumeLiveAttendanceEvent(checkInEvent);
         assertThat(cacheService.getLiveCount(TENANT_DB)).isEqualTo(1L);
         assertThat(cacheService.getLiveEntriesIfPresent(TENANT_DB)).isPresent()
@@ -195,7 +205,8 @@ class LiveAttendancePipelineTest {
 
         ArgumentCaptor<LiveAttendanceBroadcast> broadcastCaptor = ArgumentCaptor.forClass(LiveAttendanceBroadcast.class);
         verify(messagingTemplate, org.mockito.Mockito.times(2))
-                .convertAndSend(eq("/topic/live-attendance/" + TENANT_DB), broadcastCaptor.capture());
+                .convertAndSend(eq("/topic/live-attendance/" + GYM_CODE), broadcastCaptor.capture());
+        assertThat(broadcastCaptor.getValue().getGymCode()).isEqualTo(GYM_CODE);
         assertThat(broadcastCaptor.getValue().getLiveCount()).isEqualTo(1L);
         assertThat(broadcastCaptor.getValue().getMember().getFullName()).isEqualTo("Alice Ray");
 
@@ -207,7 +218,7 @@ class LiveAttendancePipelineTest {
         eventListener.consumeLiveAttendanceEvent(checkOutEvent);
         assertThat(cacheService.getLiveCount(TENANT_DB)).isZero();
         verify(messagingTemplate, org.mockito.Mockito.times(3))
-                .convertAndSend(eq("/topic/live-attendance/" + TENANT_DB), broadcastCaptor.capture());
+                .convertAndSend(eq("/topic/live-attendance/" + GYM_CODE), broadcastCaptor.capture());
         assertThat(broadcastCaptor.getValue().getLiveCount()).isZero();
         assertThat(broadcastCaptor.getValue().getEventType()).isEqualTo(LiveAttendanceEvent.EventType.CHECK_OUT);
 
@@ -217,6 +228,7 @@ class LiveAttendancePipelineTest {
         assertThat(publishedEvents.get(3).getEventType()).isEqualTo(LiveAttendanceEvent.EventType.AUTO_CHECK_OUT);
         eventListener.consumeLiveAttendanceEvent(LiveAttendanceEvent.builder()
                 .tenantDbName(TENANT_DB)
+                .gymCode(GYM_CODE)
                 .eventType(LiveAttendanceEvent.EventType.CHECK_IN)
                 .memberId(100L).gymId("MEM-100").fullName("Alice Ray").checkInTime(Instant.now()).build());
         assertThat(cacheService.getLiveCount(TENANT_DB)).isEqualTo(1L);

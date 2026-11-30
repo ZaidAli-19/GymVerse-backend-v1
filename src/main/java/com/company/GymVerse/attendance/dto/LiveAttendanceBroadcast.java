@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 
 /**
- * Real-time WebSocket payload pushed to {@code /topic/live-attendance/{tenantDbName}}.
+ * Real-time WebSocket payload pushed to {@code /topic/live-attendance/{gymCode}}.
  */
 @Data
 @Builder
@@ -16,7 +16,7 @@ import java.time.Instant;
 @AllArgsConstructor
 public class LiveAttendanceBroadcast {
 
-    private String tenantDbName;
+    private String gymCode;
     private LiveAttendanceEvent.EventType eventType;
     private long liveCount;
     private LiveRosterEntry member;
