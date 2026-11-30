@@ -53,4 +53,7 @@ public class MemberRequest {
 
     @JsonAlias({"addCustomName", "customNameRequest", "addCustomNameRequest"})
     private CustomFriendNameRequest addCustomNameRequest;
+
+    @JsonAlias({"friendDetail", "getFriendDetailRequest", "friendDetailRequest"})
+    private FriendTargetRequest friendDetailRequest;
 }

@@ -13,10 +13,10 @@
 | **Current Git Branch** | `GymVerse/dev` |
 | **Latest Git Commit** | `dc71223` (`story 5.7 completed`, local uncommitted refactor + Story 6.1) |
 | **Current Project Phase** | **Phase 6: Tenant Member Module & Reusable Geofence Attendance Engine [🔄 IN PROGRESS]** |
-| **Current Phase Stage** | **Story 6.4 Completed (Friendship Lifecycle Operations Verified)** |
-| **Last Completed Story** | **Story 6.4: Friendship Lifecycle: Member Search, Friend Requests & Custom Nicknames** |
-| **Immediate Next Phase / Story** | **Story 6.5: Friends Dashboard, Friend Gym-Together Detail & Friend Streak Engine** |
-| **Test Suite Health** | **Story 6.4 `member` Suite Verification: 15/15 Passing (Story 6.1 + `tenantAdmin`: 55/55 Passing)** |
+| **Current Phase Stage** | **Story 6.5 Completed (Friends Dashboard, Detail & Streak Engine Verified)** |
+| **Last Completed Story** | **Story 6.5: Friends Dashboard, Friend Gym-Together Detail & Friend Streak Engine** |
+| **Immediate Next Phase / Story** | **Story 6.6: Member Membership Operations (`FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`), E2E `/api/member` Suite & `docs/payloads.md`** |
+| **Test Suite Health** | **Story 6.5 (`member` + `attendance`) Verification: 23/23 Passing (Story 6.1 + `tenantAdmin`: 55/55 Passing)** |
 | **Protected Code Status** | All 8 classes in `com.company.GymVerse.multitanancy` remain 100% byte-for-byte untouched |
 
 ---
@@ -174,17 +174,17 @@
 | **Story 6.2** | Member Module Gateway Core (`/api/member`), Security & Context | `MemberController`, `MemberFactory`, `MemberContextHelper`, `MemberValidations`, `SecurityConfig` | ✅ Completed |
 | **Story 6.3** | Member Attendance Gateway Operations | `member/service/attendance/*`, `FriendStreakHook` | ✅ Completed |
 | **Story 6.4** | Friendship Lifecycle: Search, Requests & Nicknames | `member/service/friendship/*`, `MemberRepository`, `FriendRequestRepository`, `CustomFriendRepository` | ✅ Completed |
-| **Story 6.5** | Friends Dashboard, Detail & Friend Streak Engine | `FriendStreakService`, `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, `GET_FRIEND_DETAIL` | ⏳ Pending |
+| **Story 6.5** | Friends Dashboard, Detail & Friend Streak Engine | `FriendStreakService`, `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, `GET_FRIEND_DETAIL` | ✅ Completed |
 | **Story 6.6** | Member Membership Ops, E2E Suite & `docs/payloads.md` | `FETCH_CURRENT_MEMBERSHIP`, `REQUEST_MEMBERSHIP`, `docs/payloads.md` Section 5 | ⏳ Pending |
 
 ---
 
-## 5. Scope & Target Artifacts for Immediate Next Work: Story 6.5 (Friends Dashboard, Detail & Streaks)
+## 5. Scope & Target Artifacts for Immediate Next Work: Story 6.6 (Membership Ops, E2E Suite & Payloads Docs)
 
-- **Active Stage:** `Phase 6 In Progress on GymVerse/dev — Stories 6.1–6.4 Completed & Verified`
-- **Working Tree Status:** Local uncommitted changes include the tenant projection refactor, Phase 6 planning artifacts, Story 6.1 (`attendance`), Story 6.2 (`member` gateway core + `SecurityConfig`), Story 6.3 (`member/service/attendance/*`), and Story 6.4 (`member/service/friendship/*` lifecycle).
-- **Next Target (`story-6.5-friends-dashboard-detail-and-streaks.md`):**
-  - Implement `FriendStreakService` (`@Primary` implementing `FriendStreakHook`) + `FriendStreakStats`, plus `GET_FRIEND_REQUESTS`, `GET_MY_FRIENDS`, and `GET_FRIEND_DETAIL` reusing `AttendanceQueryPort` for live `inGymNow`.
+- **Active Stage:** `Phase 6 In Progress on GymVerse/dev — Stories 6.1–6.5 Completed & Verified`
+- **Working Tree Status:** Local uncommitted changes include the tenant projection refactor, Phase 6 planning artifacts, and Stories 6.1–6.5 (`attendance`, `member` gateway, attendance ops, friendship lifecycle, and friends dashboard/streaks).
+- **Next Target (`story-6.6-member-membership-e2e-and-payload-docs.md`):**
+  - Implement `FETCH_CURRENT_MEMBERSHIP` and `REQUEST_MEMBERSHIP` (`MembershipRequestRepository` enum alignment), full `/api/member` E2E test across all 15 operations, `docs/payloads.md` Section 5 (`5.1`–`5.15`), and final full-suite verification.
 - **Verification Environment Tip:** Running `SpringBootTest` suites on Java 23 inside the sandbox uses `-DargLine="-javaagent:C:\Users\ASUS\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.19\byte-buddy-agent-1.14.19.jar"` to avoid dynamic agent self-attach hangs.
 - **Invariants:**
   - Multi-tenancy core untouched (8 protected classes); no autonomous git commit/push (`RULES.md` Rule 1).
