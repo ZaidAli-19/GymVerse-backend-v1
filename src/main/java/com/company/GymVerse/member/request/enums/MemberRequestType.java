@@ -28,5 +28,6 @@ public enum MemberRequestType {
     // Membership operations
     @JsonAlias("FECTH_CURRENT_MEMBERSHIP")
     FETCH_CURRENT_MEMBERSHIP,
+    FETCH_PLANS,
     REQUEST_MEMBERSHIP
 }

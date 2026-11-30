@@ -14,7 +14,7 @@ Click on any module or operation to jump directly to its API specification and c
 | **2** | [**Authentication & Security**](#section-2) | `POST /api/auth` | Public & Master Account | • [2.1 Signup Initiate](#op-2-1)<br>• [2.2 Signup Verify OTP](#op-2-2)<br>• [2.3 Signup Complete](#op-2-3)<br>• [2.4 Password Login](#op-2-4)<br>• [2.5 Login OTP Initiate](#op-2-5)<br>• [2.6 Login OTP Verify](#op-2-6)<br>• [2.7 Token Refresh](#op-2-7)<br>• [2.8 Forgot Password Initiate](#op-2-8)<br>• [2.9 Forgot Password Verify OTP](#op-2-9)<br>• [2.10 Forgot Password Reset](#op-2-10)<br>• [2.11 Switch Tenant & Token Exchange](#op-2-11) |
 | **3** | [**Central User Gateway**](#section-3) | `POST /api/user` | Master User (`MASTER_ACCOUNT`) | • [3.1 Register Gym & Dynamic Provisioning](#op-3-1)<br>• [3.2 Fetch My Tenants Directory](#op-3-2)<br>• [3.3 Fetch Gym by Code (Discovery)](#op-3-3)<br>• [3.4 Submit Join Request](#op-3-4) |
 | **4** | [**Tenant Administration**](#section-4) | `POST /api/tenant-admin` | Tenant Admin (`TENANT_ACCOUNT` + `ROLE_TENANT_ADMIN`) | • [4.1 Fetch SaaS Subscription & Entitlements](#op-4-1)<br>• [4.2 Fetch Members Summary](#op-4-2)<br>• [4.3 Fetch Members Directory](#op-4-3)<br>• [4.4 Fetch Member Details](#op-4-4)<br>• [4.5 Fetch Trainers Summary](#op-4-5)<br>• [4.6 Fetch Trainers Address Book](#op-4-6)<br>• [4.7 Fetch Finance Overview](#op-4-7)<br>• [4.8 Fetch Expense Transactions](#op-4-8)<br>• [4.9 Create Expense](#op-4-9)<br>• [4.10 Fetch Plans Summary](#op-4-10)<br>• [4.11 Fetch Plan Filter Options](#op-4-11)<br>• [4.12 Fetch Plans Catalog](#op-4-12)<br>• [4.13 Create Membership Plan](#op-4-13)<br>• [4.14 Update Plan Availability](#op-4-14)<br>• [4.15 Fetch Join Requests](#op-4-15)<br>• [4.16 Approve Join Request](#op-4-16)<br>• [4.17 Reject Join Request](#op-4-17)<br>• [4.18 Fetch Admin Dashboard](#op-4-18)<br>• [4.19 Fetch Live Roster](#op-4-19) |
-| **5** | [**Tenant Member Gateway**](#section-5) | `POST /api/member` | Tenant Member (`TENANT_ACCOUNT` + `ROLE_MEMBER`) | • [5.1 Check In (`CHECK_IN`)](#op-5-1)<br>• [5.2 Check Out (`CHECK_OUT`)](#op-5-2)<br>• [5.3 Auto Check Out (`AUTO_CHECK_OUT`)](#op-5-3)<br>• [5.4 Fetch Attendance History (`FETCH_ATTENDANCE_HISTORY`)](#op-5-4)<br>• [5.5 Search Member (`SEARCH_MEMBER`)](#op-5-5)<br>• [5.6 Send Friend Request (`SEND_FRIEND_REQUEST`)](#op-5-6)<br>• [5.7 Accept Friend Request (`ACCEPT_FRIEND_REQUEST`)](#op-5-7)<br>• [5.8 Reject Friend Request (`REJECT_FRIEND_REQUEST`)](#op-5-8)<br>• [5.9 Remove Friend (`REMOVED_FRIEND`)](#op-5-9)<br>• [5.10 Add Custom Friend Name (`ADD_CUSTOM_NAME`)](#op-5-10)<br>• [5.11 Fetch Friend Requests (`GET_FRIEND_REQUESTS`)](#op-5-11)<br>• [5.12 Friends Dashboard (`GET_MY_FRIENDS`)](#op-5-12)<br>• [5.13 Friend Gym-Together Detail (`GET_FRIEND_DETAIL`)](#op-5-13)<br>• [5.14 Fetch Current Membership (`FETCH_CURRENT_MEMBERSHIP`)](#op-5-14)<br>• [5.15 Request Membership (`REQUEST_MEMBERSHIP`)](#op-5-15) |
+| **5** | [**Tenant Member Gateway**](#section-5) | `POST /api/member` | Tenant Member (`TENANT_ACCOUNT` + `ROLE_MEMBER`) | • [5.1 Check In (`CHECK_IN`)](#op-5-1)<br>• [5.2 Check Out (`CHECK_OUT`)](#op-5-2)<br>• [5.3 Auto Check Out (`AUTO_CHECK_OUT`)](#op-5-3)<br>• [5.4 Fetch Attendance History (`FETCH_ATTENDANCE_HISTORY`)](#op-5-4)<br>• [5.5 Search Member (`SEARCH_MEMBER`)](#op-5-5)<br>• [5.6 Send Friend Request (`SEND_FRIEND_REQUEST`)](#op-5-6)<br>• [5.7 Accept Friend Request (`ACCEPT_FRIEND_REQUEST`)](#op-5-7)<br>• [5.8 Reject Friend Request (`REJECT_FRIEND_REQUEST`)](#op-5-8)<br>• [5.9 Remove Friend (`REMOVED_FRIEND`)](#op-5-9)<br>• [5.10 Add Custom Friend Name (`ADD_CUSTOM_NAME`)](#op-5-10)<br>• [5.11 Fetch Friend Requests (`GET_FRIEND_REQUESTS`)](#op-5-11)<br>• [5.12 Friends Dashboard (`GET_MY_FRIENDS`)](#op-5-12)<br>• [5.13 Friend Gym-Together Detail (`GET_FRIEND_DETAIL`)](#op-5-13)<br>• [5.14 Fetch Current Membership (`FETCH_CURRENT_MEMBERSHIP`)](#op-5-14)<br>• [5.15 Request Membership (`REQUEST_MEMBERSHIP`)](#op-5-15)<br>• [5.16 Fetch Plan Catalog (`FETCH_PLANS`)](#op-5-16) |
 
 ---
 
@@ -4055,4 +4055,69 @@ curl -X POST "http://localhost:8080/api/member" \
      -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
      -d '{"memberRequestType":"REQUEST_MEMBERSHIP","requestMembershipRequest":{"planId":2,"note":"Upgrade next month"}}'
 ```
+
+---
+
+<a id="op-5-16"></a>
+### 5.16 Fetch Plan Catalog (`FETCH_PLANS`)
+
+1. **Feature / Module:** Tenant Member (`member/service/membership`)
+2. **HTTP Method:** `POST`
+3. **Endpoint URL:** `http://localhost:8080/api/member`
+4. **Purpose:** Returns the gym's active non-trial membership plan catalog (trial and inactive plans are always filtered out) with optional tier, offer, and search filtering.
+5. **Authentication & Authorization:** `TENANT_ACCOUNT` Bearer JWT with `ROLE_MEMBER`.
+6. **Request Headers:** `Content-Type: application/json`, `Accept: application/json`, `Authorization: Bearer <TENANT_MEMBER_JWT>`
+7. **Path Parameters:** None
+8. **Query Parameters:** None
+9. **Request Payload (`application/json`):**
+   ```json
+   {
+     "memberRequestType": "FETCH_PLANS",
+     "fetchPlansRequest": {
+       "tier": "ELITE",
+       "hasOffer": false,
+       "search": "monthly"
+     }
+   }
+   ```
+   **Validation Rules:** `fetchPlansRequest` is optional; calling `{"memberRequestType":"FETCH_PLANS"}` returns all active non-trial plans ordered by `finalPrice ASC, durationDays ASC, id ASC`.
+10. **Success Response (`200 OK`):**
+    ```json
+    {
+      "message": "Plan catalog fetched successfully",
+      "status": 200,
+      "timestamp": "2026-11-30T12:15:00Z",
+      "planCatalogResponse": {
+        "totalPlans": 1,
+        "plans": [
+          {
+            "id": 1,
+            "name": "Elite Base",
+            "description": "Standard monthly gym access",
+            "tierId": 1,
+            "tierName": "ELITE",
+            "themeKey": "GOLDEN",
+            "facilities": ["Cardio", "Weightlifting"],
+            "basePrice": 100.00,
+            "finalPrice": 100.00,
+            "hasOffer": false,
+            "durationDays": 30
+          }
+        ]
+      }
+    }
+    ```
+11. **Error Responses:** `401 Unauthorized`, `403 Forbidden`.
+12. **Implementation References:** `MemberController`, `MemberFetchPlansService`, `MembershipPlanRepository`.
+13. **Business Rules:** Hard-excludes trial plans (`trial = false`) and inactive plans (`active = true`) so members only see purchasable plans.
+
+#### Copy-Pasteable cURL Command
+```bash
+curl -X POST "http://localhost:8080/api/member" \
+     -H "Content-Type: application/json" \
+     -H "Accept: application/json" \
+     -H "Authorization: Bearer <TENANT_MEMBER_JWT>" \
+     -d '{"memberRequestType":"FETCH_PLANS"}'
+```
+
 

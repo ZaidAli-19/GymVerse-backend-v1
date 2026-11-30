@@ -14,10 +14,16 @@ import com.company.GymVerse.member.response.friendship.FriendsDashboardResponse;
 import com.company.GymVerse.member.response.friendship.MemberData;
 import com.company.GymVerse.member.response.friendship.SearchMembersResponse;
 import com.company.GymVerse.member.response.membership.CurrentMembershipResponse;
+import com.company.GymVerse.member.response.membership.MemberPlanCatalogResponse;
+import com.company.GymVerse.member.response.membership.MemberPlanItemResponse;
+import com.company.GymVerse.models.tenant.GymFacility;
 import com.company.GymVerse.models.tenant.Member;
+import com.company.GymVerse.models.tenant.MembershipPlan;
+import com.company.GymVerse.models.tenant.PlanTier;
 import com.company.GymVerse.models.tenant.TenantUser;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -239,6 +245,60 @@ public class MemberMapperImpl implements MemberMapper {
                 .status(200)
                 .timestamp(Instant.now())
                 .currentMembershipResponse(currentMembership)
+                .build();
+    }
+
+    @Override
+    public MemberPlanItemResponse toMemberPlanItem(final MembershipPlan plan) {
+        if (plan == null) {
+            return null;
+        }
+        PlanTier tier = plan.getPlanTier();
+        List<String> facilityNames = plan.getFacilities() == null
+                ? Collections.emptyList()
+                : plan.getFacilities().stream()
+                .map(GymFacility::getName)
+                .sorted(String::compareToIgnoreCase)
+                .toList();
+
+        boolean hasOffer = plan.getDiscountType() != null
+                && plan.getDiscountValue() != null
+                && plan.getDiscountValue().compareTo(BigDecimal.ZERO) > 0;
+
+        return MemberPlanItemResponse.builder()
+                .id(plan.getId())
+                .name(plan.getName())
+                .description(plan.getDescription())
+                .tierId(tier != null ? tier.getId() : null)
+                .tierName(tier != null ? tier.getName() : null)
+                .themeKey(tier != null ? tier.getThemeKey() : null)
+                .facilities(facilityNames)
+                .basePrice(plan.getBasePrice())
+                .discountType(plan.getDiscountType())
+                .discountValue(plan.getDiscountValue())
+                .finalPrice(plan.getFinalPrice())
+                .hasOffer(hasOffer)
+                .durationDays(plan.getDurationDays())
+                .build();
+    }
+
+    @Override
+    public MemberResponse toPlanCatalogResponse(
+            final String message,
+            final List<MembershipPlan> plans
+    ) {
+        List<MemberPlanItemResponse> items = plans == null
+                ? Collections.emptyList()
+                : plans.stream().map(this::toMemberPlanItem).toList();
+
+        return MemberResponse.builder()
+                .message(message)
+                .status(200)
+                .timestamp(Instant.now())
+                .planCatalogResponse(MemberPlanCatalogResponse.builder()
+                        .totalPlans(items.size())
+                        .plans(items)
+                        .build())
                 .build();
     }
 

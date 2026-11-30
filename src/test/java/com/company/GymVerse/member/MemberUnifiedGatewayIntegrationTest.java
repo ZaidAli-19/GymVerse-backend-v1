@@ -103,6 +103,10 @@ class MemberUnifiedGatewayIntegrationTest {
                     .name("3-Day Free Trial").planTier(elite)
                     .basePrice(BigDecimal.ZERO).finalPrice(BigDecimal.ZERO)
                     .durationDays(3).trial(true).active(true).build());
+            membershipPlanRepository.saveAndFlush(MembershipPlan.builder()
+                    .name("Archived Base").planTier(elite)
+                    .basePrice(new BigDecimal("50.00")).finalPrice(new BigDecimal("50.00"))
+                    .durationDays(30).active(false).build());
             upgradePlanId = proPlan.getId();
 
             TenantUser u1 = tenantUserRepository.saveAndFlush(TenantUser.builder()
@@ -193,6 +197,13 @@ class MemberUnifiedGatewayIntegrationTest {
                 .andExpect(jsonPath("$.currentMembershipResponse.title").value("No active plan"))
                 .andExpect(jsonPath("$.currentMembershipResponse.daysLeft").value(0))
                 .andExpect(jsonPath("$.currentMembershipResponse.expired").value(true));
+
+        mockMvc.perform(post("/api/member").header("Authorization", aliceToken).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"memberRequestType\":\"FETCH_PLANS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planCatalogResponse.totalPlans").value(2))
+                .andExpect(jsonPath("$.planCatalogResponse.plans[0].name").value("Elite Base"))
+                .andExpect(jsonPath("$.planCatalogResponse.plans[1].name").value("Elite Pro Annual"));
 
         mockMvc.perform(post("/api/member").header("Authorization", aliceToken).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"memberRequestType\":\"REQUEST_MEMBERSHIP\",\"requestMembershipRequest\":{\"planId\":%d,\"note\":\"Upgrade\"}}".formatted(upgradePlanId)))

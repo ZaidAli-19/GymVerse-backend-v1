@@ -9,7 +9,9 @@ import com.company.GymVerse.member.response.friendship.FriendDetailDto;
 import com.company.GymVerse.member.response.friendship.FriendDto;
 import com.company.GymVerse.member.response.friendship.MemberData;
 import com.company.GymVerse.member.response.membership.CurrentMembershipResponse;
+import com.company.GymVerse.member.response.membership.MemberPlanItemResponse;
 import com.company.GymVerse.models.tenant.Member;
+import com.company.GymVerse.models.tenant.MembershipPlan;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -66,4 +68,8 @@ public interface MemberMapper {
     );
 
     MemberResponse toCurrentMembershipResponse(String message, CurrentMembershipResponse currentMembership);
+
+    MemberPlanItemResponse toMemberPlanItem(MembershipPlan plan);
+
+    MemberResponse toPlanCatalogResponse(String message, List<MembershipPlan> plans);
 }

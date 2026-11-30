@@ -6,6 +6,7 @@ import com.company.GymVerse.member.request.enums.MemberRequestType;
 import com.company.GymVerse.member.request.friendship.CustomFriendNameRequest;
 import com.company.GymVerse.member.request.friendship.FriendTargetRequest;
 import com.company.GymVerse.member.request.friendship.SearchMemberRequest;
+import com.company.GymVerse.member.request.membership.FetchMemberPlansRequest;
 import com.company.GymVerse.member.request.membership.RequestMembershipRequest;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import lombok.AllArgsConstructor;
@@ -60,4 +61,7 @@ public class MemberRequest {
 
     @JsonAlias({"requestMembership", "membershipRequest", "requestMembershipRequest"})
     private RequestMembershipRequest requestMembershipRequest;
+
+    @JsonAlias({"fetchPlans", "plansFilter", "fetchPlansRequest"})
+    private FetchMemberPlansRequest fetchPlansRequest;
 }
