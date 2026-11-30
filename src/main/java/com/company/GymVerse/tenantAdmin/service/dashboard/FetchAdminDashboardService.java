@@ -8,6 +8,8 @@ import com.company.GymVerse.repositories.tenant.MemberMembershipRepository;
 import com.company.GymVerse.repositories.tenant.MemberRepository;
 import com.company.GymVerse.repositories.tenant.PlanTierRepository;
 import com.company.GymVerse.repositories.tenant.RevenueRepository;
+import com.company.GymVerse.repositories.tenant.projection.finance.RevenueTypeAmountProjection;
+import com.company.GymVerse.repositories.tenant.projection.membership.TierActiveMemberCountProjection;
 import com.company.GymVerse.tenantAdmin.config.TenantOperationsProperties;
 import com.company.GymVerse.tenantAdmin.factory.TenantAdminOperation;
 import com.company.GymVerse.tenantAdmin.helper.MembershipCalculationHelper;
@@ -117,13 +119,13 @@ public class FetchAdminDashboardService implements TenantAdminOperation {
 
     private List<DashboardTierBreakdownItem> buildTierBreakdown(final LocalDate today) {
         List<PlanTier> tiers = planTierRepository.findAllByOrderByDefaultTierDescNameAsc();
-        List<Object[]> rows = memberMembershipRepository.countActiveMembersGroupedByTier(today);
+        List<TierActiveMemberCountProjection> rows = memberMembershipRepository.countActiveMembersGroupedByTier(today);
 
         Map<String, Long> countByTierName = new LinkedHashMap<>();
         if (rows != null) {
-            for (Object[] row : rows) {
-                if (row != null && row.length >= 3 && row[0] instanceof String tierName && row[2] instanceof Number num) {
-                    countByTierName.put(tierName.toUpperCase(), num.longValue());
+            for (TierActiveMemberCountProjection row : rows) {
+                if (row != null && row.getTierName() != null && row.getActiveCount() != null) {
+                    countByTierName.put(row.getTierName().toUpperCase(), row.getActiveCount());
                 }
             }
         }
@@ -138,12 +140,13 @@ public class FetchAdminDashboardService implements TenantAdminOperation {
     }
 
     private DashboardRevenueCardResponse buildRevenueCard() {
-        List<Object[]> rows = revenueRepository.sumAmountGroupedByRevenueType();
+        List<RevenueTypeAmountProjection> rows = revenueRepository.sumAmountGroupedByRevenueType();
         Map<RevenueType, BigDecimal> sums = new EnumMap<>(RevenueType.class);
         if (rows != null) {
-            for (Object[] row : rows) {
-                if (row != null && row.length >= 2 && row[0] instanceof RevenueType type) {
-                    sums.merge(type, toBigDecimal(row[1]), BigDecimal::add);
+            for (RevenueTypeAmountProjection row : rows) {
+                if (row != null && row.getRevenueType() != null) {
+                    BigDecimal amount = row.getTotalAmount() != null ? row.getTotalAmount() : BigDecimal.ZERO;
+                    sums.merge(row.getRevenueType(), amount, BigDecimal::add);
                 }
             }
         }
@@ -159,19 +162,6 @@ public class FetchAdminDashboardService implements TenantAdminOperation {
                 .renewalRevenue(renewal)
                 .otherRevenue(other)
                 .build();
-    }
-
-    private BigDecimal toBigDecimal(final Object raw) {
-        if (raw == null) {
-            return BigDecimal.ZERO;
-        }
-        if (raw instanceof BigDecimal bd) {
-            return bd;
-        }
-        if (raw instanceof Number num) {
-            return BigDecimal.valueOf(num.doubleValue());
-        }
-        return new BigDecimal(raw.toString());
     }
 
     private BigDecimal scale(final BigDecimal value) {

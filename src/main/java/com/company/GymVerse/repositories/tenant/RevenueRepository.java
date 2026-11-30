@@ -1,6 +1,8 @@
 package com.company.GymVerse.repositories.tenant;
 
 import com.company.GymVerse.models.tenant.Revenue;
+import com.company.GymVerse.repositories.tenant.projection.finance.PaymentModeAmountProjection;
+import com.company.GymVerse.repositories.tenant.projection.finance.RevenueTypeAmountProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -27,25 +29,25 @@ public interface RevenueRepository extends JpaRepository<Revenue, Long> {
     BigDecimal sumTotalPaidByMemberId(@Param("memberId") Long memberId);
 
     @Query("""
-            SELECT r.paymentMode, COALESCE(SUM(r.amount), 0)
+            SELECT r.paymentMode AS paymentMode, COALESCE(SUM(r.amount), 0) AS totalAmount
             FROM Revenue r
             WHERE r.receivedAt BETWEEN :start AND :end
             GROUP BY r.paymentMode
             """)
-    List<Object[]> sumAmountGroupedByPaymentModeBetween(@Param("start") Instant start, @Param("end") Instant end);
+    List<PaymentModeAmountProjection> sumAmountGroupedByPaymentModeBetween(@Param("start") Instant start, @Param("end") Instant end);
 
     @Query("""
-            SELECT r.revenueType, COALESCE(SUM(r.amount), 0)
+            SELECT r.revenueType AS revenueType, COALESCE(SUM(r.amount), 0) AS totalAmount
             FROM Revenue r
             WHERE r.receivedAt BETWEEN :start AND :end
             GROUP BY r.revenueType
             """)
-    List<Object[]> sumAmountGroupedByRevenueTypeBetween(@Param("start") Instant start, @Param("end") Instant end);
+    List<RevenueTypeAmountProjection> sumAmountGroupedByRevenueTypeBetween(@Param("start") Instant start, @Param("end") Instant end);
 
     @Query("""
-            SELECT r.revenueType, COALESCE(SUM(r.amount), 0)
+            SELECT r.revenueType AS revenueType, COALESCE(SUM(r.amount), 0) AS totalAmount
             FROM Revenue r
             GROUP BY r.revenueType
             """)
-    List<Object[]> sumAmountGroupedByRevenueType();
+    List<RevenueTypeAmountProjection> sumAmountGroupedByRevenueType();
 }

@@ -1,6 +1,7 @@
 package com.company.GymVerse.repositories.tenant;
 
 import com.company.GymVerse.models.tenant.MemberMembership;
+import com.company.GymVerse.repositories.tenant.projection.membership.TierActiveMemberCountProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -40,14 +41,14 @@ public interface MemberMembershipRepository extends JpaRepository<MemberMembersh
     List<MemberMembership> findAllWithPlanAndFacilitiesByMemberId(@Param("memberId") Long memberId);
 
     @Query("""
-            SELECT pt.name, pt.themeKey, COUNT(DISTINCT mm.member.id)
+            SELECT pt.name AS tierName, pt.themeKey AS themeKey, COUNT(DISTINCT mm.member.id) AS activeCount
             FROM MemberMembership mm
             JOIN mm.plan p
             LEFT JOIN p.planTier pt
             WHERE mm.active = true AND mm.endDate >= :today
             GROUP BY pt.id, pt.name, pt.themeKey
             """)
-    List<Object[]> countActiveMembersGroupedByTier(@Param("today") LocalDate today);
+    List<TierActiveMemberCountProjection> countActiveMembersGroupedByTier(@Param("today") LocalDate today);
 
     @Query("""
             SELECT COUNT(DISTINCT mm.member.id)

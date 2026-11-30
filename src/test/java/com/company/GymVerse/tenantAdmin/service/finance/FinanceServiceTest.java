@@ -15,6 +15,9 @@ import com.company.GymVerse.repositories.tenant.MembershipPlanRepository;
 import com.company.GymVerse.repositories.tenant.PlanTierRepository;
 import com.company.GymVerse.repositories.tenant.RevenueRepository;
 import com.company.GymVerse.repositories.tenant.TenantUserRepository;
+import com.company.GymVerse.repositories.tenant.projection.finance.ExpenseCategoryAmountProjection;
+import com.company.GymVerse.repositories.tenant.projection.finance.PaymentModeAmountProjection;
+import com.company.GymVerse.repositories.tenant.projection.finance.RevenueTypeAmountProjection;
 import com.company.GymVerse.security.jwt.JwtUtil;
 import com.company.GymVerse.security.jwt.TenantTokenClaims;
 import com.company.GymVerse.tenantAdmin.helper.TenantAdminContextHelper;
@@ -147,7 +150,7 @@ class FinanceServiceTest {
                             }
                         }
                         yield sums.entrySet().stream()
-                                .map(e -> new Object[]{e.getKey(), e.getValue()})
+                                .map(e -> paymentModeProjection(e.getKey(), e.getValue()))
                                 .toList();
                     }
                     case "sumAmountGroupedByRevenueTypeBetween" -> {
@@ -160,7 +163,7 @@ class FinanceServiceTest {
                             }
                         }
                         yield sums.entrySet().stream()
-                                .map(e -> new Object[]{e.getKey(), e.getValue()})
+                                .map(e -> revenueTypeProjection(e.getKey(), e.getValue()))
                                 .toList();
                     }
                     default -> throw new UnsupportedOperationException(m.getName());
@@ -181,7 +184,7 @@ class FinanceServiceTest {
                             }
                         }
                         yield sums.entrySet().stream()
-                                .map(e -> new Object[]{e.getKey(), e.getValue()})
+                                .map(e -> expenseCategoryProjection(e.getKey(), e.getValue()))
                                 .toList();
                     }
                     case "findAll" -> {
@@ -399,5 +402,47 @@ class FinanceServiceTest {
                         .sortBy("recordedByAdmin").build())
                 .build()))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    private static PaymentModeAmountProjection paymentModeProjection(final PaymentMode mode, final BigDecimal totalAmount) {
+        return new PaymentModeAmountProjection() {
+            @Override
+            public PaymentMode getPaymentMode() {
+                return mode;
+            }
+
+            @Override
+            public BigDecimal getTotalAmount() {
+                return totalAmount;
+            }
+        };
+    }
+
+    private static RevenueTypeAmountProjection revenueTypeProjection(final RevenueType type, final BigDecimal totalAmount) {
+        return new RevenueTypeAmountProjection() {
+            @Override
+            public RevenueType getRevenueType() {
+                return type;
+            }
+
+            @Override
+            public BigDecimal getTotalAmount() {
+                return totalAmount;
+            }
+        };
+    }
+
+    private static ExpenseCategoryAmountProjection expenseCategoryProjection(final ExpenseCategory category, final BigDecimal totalAmount) {
+        return new ExpenseCategoryAmountProjection() {
+            @Override
+            public ExpenseCategory getCategory() {
+                return category;
+            }
+
+            @Override
+            public BigDecimal getTotalAmount() {
+                return totalAmount;
+            }
+        };
     }
 }

@@ -3,6 +3,7 @@ package com.company.GymVerse.tenantAdmin.service.trainers;
 import com.company.GymVerse.models.tenant.Trainer;
 import com.company.GymVerse.repositories.tenant.MemberRepository;
 import com.company.GymVerse.repositories.tenant.TrainerRepository;
+import com.company.GymVerse.repositories.tenant.projection.trainer.TrainerAssignedCountProjection;
 import com.company.GymVerse.tenantAdmin.factory.TenantAdminOperation;
 import com.company.GymVerse.tenantAdmin.mapper.TenantAdminMapper;
 import com.company.GymVerse.tenantAdmin.request.TenantAdminRequest;
@@ -88,11 +89,13 @@ public class FetchTrainersService implements TenantAdminOperation {
             return Collections.emptyMap();
         }
 
-        List<Object[]> rows = memberRepository.countAssignedMembersByTrainerUserIds(trainerUserIds);
+        List<TrainerAssignedCountProjection> rows = memberRepository.countAssignedMembersByTrainerUserIds(trainerUserIds);
         Map<Long, Long> counts = new LinkedHashMap<>();
-        for (Object[] row : rows) {
-            if (row != null && row.length >= 2 && row[0] instanceof Number userIdNum && row[1] instanceof Number countNum) {
-                counts.put(userIdNum.longValue(), countNum.longValue());
+        if (rows != null) {
+            for (TrainerAssignedCountProjection row : rows) {
+                if (row != null && row.getTrainerUserId() != null && row.getAssignedCount() != null) {
+                    counts.put(row.getTrainerUserId(), row.getAssignedCount());
+                }
             }
         }
         return counts;

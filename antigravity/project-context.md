@@ -11,8 +11,9 @@
 | **Project Name** | `GymVerse-Backend-v2` |
 | **Repository Root** | `D:\projects\GymVerse-Backend-v2` |
 | **Current Git Branch** | `GymVerse/dev` |
+| **Latest Git Commit** | `dc71223` (`story 5.7 completed`, clean working tree) |
 | **Current Project Phase** | **Phase 5: In-Gym Tenant Administration Module [✅ 100% COMPLETED]** |
-| **Current Phase Stage** | **Phase 5 Completed (Stories 5.1 – 5.7 Verified; Ready for Review & Commit)** |
+| **Current Phase Stage** | **Phase 5 Completed & Committed (Stories 5.1 – 5.7 Verified)** |
 | **Last Completed Story** | **Story 5.7: Admin Dashboard, Live Roster Gateway & API Payloads Documentation** |
 | **Immediate Next Phase / Story** | **Phase 6: Tenant Member & Reusable Geofence Attendance / Live Traffic Module** *(awaiting planning/kickoff)* |
 | **Test Suite Health** | **Phase 5 `tenantAdmin` Unit & MySQL Integration Verification: 50/50 Passing (0 Failures, 0 Errors)** |
@@ -110,6 +111,18 @@
 │ - Scoped RBAC across Platform Admin, Central User & Tenant Admin Gateways│ [✅ DONE]
 │ - Subscription Insights & Entitlements Management (/api/tenant-admin)   │ [✅ DONE]
 │ - Default SaaS Trial Plan Seeding & Self-Bootstrapping Engine          │ [✅ DONE]
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ PHASE 5: IN-GYM TENANT ADMINISTRATION MODULE [✅ 100% COMPLETED]       │
+│ - Story 5.1: Schema V2, AttendanceQueryPort & Subfolder Infrastructure │ [✅ DONE]
+│ - Story 5.2: Plans Management Suite                                    │ [✅ DONE]
+│ - Story 5.3: Join Requests Review & Approval Workflow                  │ [✅ DONE]
+│ - Story 5.4: Members Directory, Mini-Dashboard & Member Details View   │ [✅ DONE]
+│ - Story 5.5: Trainers & Staff Summary & Address Book                   │ [✅ DONE]
+│ - Story 5.6: Finance Analytics Suite & Expense Ledger                  │ [✅ DONE]
+│ - Story 5.7: Admin Dashboard, Live Roster Gateway & API Docs (4.1-4.19)│ [✅ DONE]
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -158,11 +171,12 @@
 
 ## 5. Scope & Target Artifacts for Immediate Next Work: Phase 6 Kickoff (Tenant Member & Live Attendance Module)
 
-- **Active Stage:** `Phase 5 Completed (100% of Stories 5.1–5.7 Done & Verified)`
-- **Ready for Review:** Stories 5.3 – 5.7 implementation changes are staged locally in the working tree (zero autonomous commits per `RULES.md` Rule 1).
+- **Active Stage:** `Phase 5 Completed & Committed on GymVerse/dev @ dc71223 (100% of Stories 5.1–5.7 Done & Verified)`
+- **Working Tree Status:** Local uncommitted refactor replacing the 6 `Object[]` tenant repository aggregation queries with flat, domain-organized Spring Data interface projections (`repositories/tenant/projection/{finance,membership,trainer}/`), verified via `50/50` `tenantAdmin` unit & MySQL integration tests (see `antigravity/tenant-repository-projections-refactor.md`).
 - **Next Integration Hooks (`// TODO [ATTENDANCE-MODULE]`):**
   - Replace `AttendanceQueryStubImpl` with the real geofence Attendance & Live Traffic implementation of [`AttendanceQueryPort.java`](file:///D:/projects/GymVerse-Backend-v2/src/main/java/com/company/GymVerse/attendance/service/AttendanceQueryPort.java).
   - Plugs directly into `FETCH_ADMIN_DASHBOARD`, `FETCH_LIVE_ROSTER`, `FETCH_MEMBERS_SUMMARY`, `FETCH_MEMBERS`, `FETCH_MEMBER_DETAILS`, and `FETCH_TRAINERS_SUMMARY` without modifying any Tenant Admin controller or service contract.
+- **Verification Environment Tip:** Running `SpringBootTest` suites on Java 23 inside the sandbox uses `-DargLine="-javaagent:C:\Users\ASUS\.m2\repository\net\bytebuddy\byte-buddy-agent\1.14.19\byte-buddy-agent-1.14.19.jar"` to avoid dynamic agent self-attach hangs.
 - **Invariants:**
   - Multi-tenancy core untouched (8 protected classes); no autonomous git commit/push (`RULES.md` Rule 1).
 

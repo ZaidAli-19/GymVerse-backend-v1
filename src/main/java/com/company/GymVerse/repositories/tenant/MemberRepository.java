@@ -1,6 +1,7 @@
 package com.company.GymVerse.repositories.tenant;
 
 import com.company.GymVerse.models.tenant.Member;
+import com.company.GymVerse.repositories.tenant.projection.trainer.TrainerAssignedCountProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -26,10 +27,10 @@ public interface MemberRepository extends JpaRepository<Member, Long>, JpaSpecif
     boolean existsByGymId(String gymId);
 
     @Query("""
-            SELECT m.trainer.id, COUNT(m)
+            SELECT m.trainer.id AS trainerUserId, COUNT(m) AS assignedCount
             FROM Member m
             WHERE m.trainer.id IN :trainerUserIds
             GROUP BY m.trainer.id
             """)
-    List<Object[]> countAssignedMembersByTrainerUserIds(@Param("trainerUserIds") Collection<Long> trainerUserIds);
+    List<TrainerAssignedCountProjection> countAssignedMembersByTrainerUserIds(@Param("trainerUserIds") Collection<Long> trainerUserIds);
 }

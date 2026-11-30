@@ -12,6 +12,8 @@ import com.company.GymVerse.repositories.tenant.MemberRepository;
 import com.company.GymVerse.repositories.tenant.MembershipPlanRepository;
 import com.company.GymVerse.repositories.tenant.PlanTierRepository;
 import com.company.GymVerse.repositories.tenant.RevenueRepository;
+import com.company.GymVerse.repositories.tenant.projection.finance.RevenueTypeAmountProjection;
+import com.company.GymVerse.repositories.tenant.projection.membership.TierActiveMemberCountProjection;
 import com.company.GymVerse.tenantAdmin.config.TenantOperationsProperties;
 import com.company.GymVerse.tenantAdmin.mapper.TenantAdminMapperImpl;
 import com.company.GymVerse.tenantAdmin.request.TenantAdminRequest;
@@ -47,7 +49,7 @@ class DashboardAndLiveRosterServiceTest {
     private AtomicLong totalMembers;
     private AtomicLong expiredMembers;
     private AtomicLong expiringSoonMembers;
-    private List<Object[]> revenueRows;
+    private List<RevenueTypeAmountProjection> revenueRows;
 
     private FetchAdminDashboardService fetchAdminDashboardService;
     private FetchLiveRosterService fetchLiveRosterService;
@@ -58,9 +60,9 @@ class DashboardAndLiveRosterServiceTest {
         expiredMembers = new AtomicLong(2L);
         expiringSoonMembers = new AtomicLong(3L);
         revenueRows = List.of(
-                new Object[]{RevenueType.NEW_MEMBERSHIP, new BigDecimal("500.00")},
-                new Object[]{RevenueType.RENEWAL, new BigDecimal("300.00")},
-                new Object[]{RevenueType.OTHER, new BigDecimal("150.00")}
+                revenueProjection(RevenueType.NEW_MEMBERSHIP, new BigDecimal("500.00")),
+                revenueProjection(RevenueType.RENEWAL, new BigDecimal("300.00")),
+                revenueProjection(RevenueType.OTHER, new BigDecimal("150.00"))
         );
 
         List<PlanTier> tiers = List.of(
@@ -84,9 +86,9 @@ class DashboardAndLiveRosterServiceTest {
                 MemberMembershipRepository.class.getClassLoader(),
                 new Class<?>[]{MemberMembershipRepository.class},
                 (p, m, args) -> switch (m.getName()) {
-                    case "countActiveMembersGroupedByTier" -> List.<Object[]>of(
-                            new Object[]{"ELITE", PlanTheme.GOLDEN, 5L},
-                            new Object[]{"LEGENDARY", PlanTheme.PURPLE, 3L}
+                    case "countActiveMembersGroupedByTier" -> List.of(
+                            tierProjection("ELITE", PlanTheme.GOLDEN, 5L),
+                            tierProjection("LEGENDARY", PlanTheme.PURPLE, 3L)
                     );
                     case "countExpiringSoonMembers" -> expiringSoonMembers.get();
                     default -> throw new UnsupportedOperationException(m.getName());
@@ -214,5 +216,42 @@ class DashboardAndLiveRosterServiceTest {
                 .fetchLiveRosterRequest(FetchLiveRosterRequest.builder().sortBy("secretColumn").build())
                 .build()))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    private static RevenueTypeAmountProjection revenueProjection(final RevenueType type, final BigDecimal totalAmount) {
+        return new RevenueTypeAmountProjection() {
+            @Override
+            public RevenueType getRevenueType() {
+                return type;
+            }
+
+            @Override
+            public BigDecimal getTotalAmount() {
+                return totalAmount;
+            }
+        };
+    }
+
+    private static TierActiveMemberCountProjection tierProjection(
+            final String tierName,
+            final PlanTheme themeKey,
+            final Long activeCount
+    ) {
+        return new TierActiveMemberCountProjection() {
+            @Override
+            public String getTierName() {
+                return tierName;
+            }
+
+            @Override
+            public PlanTheme getThemeKey() {
+                return themeKey;
+            }
+
+            @Override
+            public Long getActiveCount() {
+                return activeCount;
+            }
+        };
     }
 }

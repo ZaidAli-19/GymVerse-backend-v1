@@ -5,6 +5,9 @@ import com.company.GymVerse.models.tenant.enums.PaymentMode;
 import com.company.GymVerse.models.tenant.enums.RevenueType;
 import com.company.GymVerse.repositories.tenant.ExpenseRepository;
 import com.company.GymVerse.repositories.tenant.RevenueRepository;
+import com.company.GymVerse.repositories.tenant.projection.finance.ExpenseCategoryAmountProjection;
+import com.company.GymVerse.repositories.tenant.projection.finance.PaymentModeAmountProjection;
+import com.company.GymVerse.repositories.tenant.projection.finance.RevenueTypeAmountProjection;
 import com.company.GymVerse.tenantAdmin.factory.TenantAdminOperation;
 import com.company.GymVerse.tenantAdmin.helper.FinancePeriodHelper;
 import com.company.GymVerse.tenantAdmin.helper.MembershipCalculationHelper;
@@ -30,6 +33,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Orchestrates WEEKLY / MONTHLY / YEARLY financial analytics: revenue, expense, net profit,
@@ -69,15 +73,21 @@ public class FetchFinanceOverviewService implements TenantAdminOperation {
 
         Map<PaymentMode, BigDecimal> paymentSums = aggregateByEnum(
                 revenueRepository.sumAmountGroupedByPaymentModeBetween(window.startInstant(), window.endInstant()),
-                PaymentMode.class
+                PaymentMode.class,
+                PaymentModeAmountProjection::getPaymentMode,
+                PaymentModeAmountProjection::getTotalAmount
         );
         Map<RevenueType, BigDecimal> revenueTypeSums = aggregateByEnum(
                 revenueRepository.sumAmountGroupedByRevenueTypeBetween(window.startInstant(), window.endInstant()),
-                RevenueType.class
+                RevenueType.class,
+                RevenueTypeAmountProjection::getRevenueType,
+                RevenueTypeAmountProjection::getTotalAmount
         );
         Map<ExpenseCategory, BigDecimal> expenseCategorySums = aggregateByEnum(
                 expenseRepository.sumAmountGroupedByCategoryBetween(window.startDate(), window.endDate()),
-                ExpenseCategory.class
+                ExpenseCategory.class,
+                ExpenseCategoryAmountProjection::getCategory,
+                ExpenseCategoryAmountProjection::getTotalAmount
         );
 
         BigDecimal cashCollected = scale(paymentSums.getOrDefault(PaymentMode.CASH, BigDecimal.ZERO));
@@ -134,35 +144,27 @@ public class FetchFinanceOverviewService implements TenantAdminOperation {
         return mapper.toFinanceOverviewAdminResponse("Finance overview retrieved successfully", overview);
     }
 
-    private <E extends Enum<E>> Map<E, BigDecimal> aggregateByEnum(
-            final List<Object[]> rows,
-            final Class<E> enumClass
+    private <P, E extends Enum<E>> Map<E, BigDecimal> aggregateByEnum(
+            final List<P> rows,
+            final Class<E> enumClass,
+            final Function<P, E> keyExtractor,
+            final Function<P, BigDecimal> amountExtractor
     ) {
         Map<E, BigDecimal> map = new EnumMap<>(enumClass);
         if (rows == null) {
             return map;
         }
-        for (Object[] row : rows) {
-            if (row != null && row.length >= 2 && enumClass.isInstance(row[0])) {
-                E key = enumClass.cast(row[0]);
-                BigDecimal val = toBigDecimal(row[1]);
-                map.merge(key, val, BigDecimal::add);
+        for (P row : rows) {
+            if (row != null) {
+                E key = keyExtractor.apply(row);
+                if (key != null) {
+                    BigDecimal rawAmount = amountExtractor.apply(row);
+                    BigDecimal val = rawAmount != null ? rawAmount : BigDecimal.ZERO;
+                    map.merge(key, val, BigDecimal::add);
+                }
             }
         }
         return map;
-    }
-
-    private BigDecimal toBigDecimal(final Object raw) {
-        if (raw == null) {
-            return BigDecimal.ZERO;
-        }
-        if (raw instanceof BigDecimal bd) {
-            return bd;
-        }
-        if (raw instanceof Number num) {
-            return BigDecimal.valueOf(num.doubleValue());
-        }
-        return new BigDecimal(raw.toString());
     }
 
     private BigDecimal scale(final BigDecimal value) {

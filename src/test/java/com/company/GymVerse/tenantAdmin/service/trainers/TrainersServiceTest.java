@@ -11,6 +11,7 @@ import com.company.GymVerse.repositories.tenant.MemberRepository;
 import com.company.GymVerse.repositories.tenant.MembershipPlanRepository;
 import com.company.GymVerse.repositories.tenant.PlanTierRepository;
 import com.company.GymVerse.repositories.tenant.TrainerRepository;
+import com.company.GymVerse.repositories.tenant.projection.trainer.TrainerAssignedCountProjection;
 import com.company.GymVerse.tenantAdmin.mapper.TenantAdminMapperImpl;
 import com.company.GymVerse.tenantAdmin.request.TenantAdminRequest;
 import com.company.GymVerse.tenantAdmin.request.enums.TenantAdminRequestType;
@@ -108,11 +109,11 @@ class TrainersServiceTest {
                     case "countAssignedMembersByTrainerUserIds" -> {
                         @SuppressWarnings("unchecked")
                         Collection<Long> ids = (Collection<Long>) args[0];
-                        List<Object[]> rows = new ArrayList<>();
+                        List<TrainerAssignedCountProjection> rows = new ArrayList<>();
                         for (Long userId : ids) {
                             Long count = assignedMemberCountsByUserId.get(userId);
                             if (count != null && count > 0) {
-                                rows.add(new Object[]{userId, count});
+                                rows.add(trainerCountProjection(userId, count));
                             }
                         }
                         yield rows;
@@ -200,5 +201,19 @@ class TrainersServiceTest {
                 .fetchTrainersRequest(FetchTrainersRequest.builder().sortBy("invalidField").build())
                 .build()))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    private static TrainerAssignedCountProjection trainerCountProjection(final Long trainerUserId, final Long assignedCount) {
+        return new TrainerAssignedCountProjection() {
+            @Override
+            public Long getTrainerUserId() {
+                return trainerUserId;
+            }
+
+            @Override
+            public Long getAssignedCount() {
+                return assignedCount;
+            }
+        };
     }
 }

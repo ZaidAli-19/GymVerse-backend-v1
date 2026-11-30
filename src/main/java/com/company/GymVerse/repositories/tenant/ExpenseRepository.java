@@ -1,6 +1,7 @@
 package com.company.GymVerse.repositories.tenant;
 
 import com.company.GymVerse.models.tenant.Expense;
+import com.company.GymVerse.repositories.tenant.projection.finance.ExpenseCategoryAmountProjection;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -19,10 +20,10 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpec
     List<Expense> findByExpenseDateBetween(LocalDate start, LocalDate end);
 
     @Query("""
-            SELECT e.category, COALESCE(SUM(e.amount), 0)
+            SELECT e.category AS category, COALESCE(SUM(e.amount), 0) AS totalAmount
             FROM Expense e
             WHERE e.expenseDate BETWEEN :start AND :end
             GROUP BY e.category
             """)
-    List<Object[]> sumAmountGroupedByCategoryBetween(@Param("start") LocalDate start, @Param("end") LocalDate end);
+    List<ExpenseCategoryAmountProjection> sumAmountGroupedByCategoryBetween(@Param("start") LocalDate start, @Param("end") LocalDate end);
 }
